@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getPosts, isoDate } from '../lib/blog';
 // 採用情報（/recruit/）とフォームの完了ページは載せない
-const pages = ['/', '/business/', '/personal/', '/services/', '/works/', '/about/', '/blog/', '/contact/', '/privacy/'];
+const pages = ['/', '/business/', '/personal/', '/services/', '/design/', '/works/', '/about/', '/blog/', '/contact/', '/privacy/'];
 export const GET: APIRoute = async ({ site }) => {
   const posts = (await getPosts()).filter((p) => !p.data.draft);
   const urls = [
