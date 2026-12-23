@@ -6,9 +6,18 @@ name: デザインのページだけを公開
 #   _astro/design*.js  … ページの動き
 #   assets/design/     … 仮画像
 #   assets/cats/       … 猫のイラスト
-# 実行は Actions 画面の「Run workflow」から。
+# デザインのページのファイルを main に取り込むと自動で実行されます。
+# Actions 画面の「Run workflow」から手動でも実行できます。
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - src/pages/design.astro
+      - src/styles/design.css
+      - src/scripts/design.ts
+      - public/assets/design/**
+      - .github/workflows/deploy-design.yml
 
 concurrency:
   group: deploy
