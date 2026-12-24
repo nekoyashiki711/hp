@@ -1,0 +1,85 @@
+name: コラムのページだけを公開
+
+# コラム（/blog/）のページだけをエックスサーバーに送ります。
+# WordPress のファイルは消さず、上書きもしません（送るのは blog/ のフォルダだけ、削除はしません）。
+# 見た目（スタイル・猫の動き・ヘッダー・フッター）は、公開中の nekoyashiki.life からその場で取り込むので、
+# WordPress 側のデザインを変えたあとは、Actions 画面の「Run workflow」で実行し直すとコラムも揃います。
+# 記事（src/content/blog/）やコラムのファイルを main に取り込むと自動で実行されます。
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - src/content/blog/**
+      - src/pages/blog/**
+      - src/components/BlogListPage.astro
+      - src/components/PostList.astro
+      - src/components/ColumnHero.astro
+      - src/layouts/LiveShell.astro
+      - src/styles/column.css
+      - src/config/blog.ts
+      - src/lib/blog.ts
+      - public/blog/**
+      - .github/workflows/deploy-blog.yml
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy-blog:
+    runs-on: ubuntu-latest
+    env:
+      SITE: https://nekoyashiki.life
+      REMOTE: nekoyashiki.life/public_html
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      # 公開中のサイトの見た目を取り込む（取り込めなければ、リポジトリに保存済みのものを使う）
+      - run: node scripts/sync-live-shell.mjs
+      - run: npm run build
+
+      # すでに WordPress 側に /blog/ のページがあるときは、上書きしないよう止める
+      - name: 公開先の /blog/ を確認
+        run: |
+          code=$(curl -s -o /tmp/before.html -w '%{http_code}' "$SITE/blog/" || true)
+          echo "現在の /blog/: HTTP $code"
+          if [ "$code" = "200" ] && ! grep -q 'class="nk-column"' /tmp/before.html; then
+            echo "::error::/blog/ に別のページがあります。上書きしないよう中止しました。"
+            exit 1
+          fi
+
+      - name: 送るファイルをまとめる
+        run: |
+          mkdir -p upload
+          cp -r dist/blog upload/blog
+          printf 'DirectoryIndex index.html\n' > upload/blog/.htaccess
+          find upload -type f | sort
+
+      - name: エックスサーバーに送る（削除はしない）
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          sudo apt-get install -y -qq lftp >/dev/null
+          lftp -u "$FTP_USERNAME","$FTP_PASSWORD" "$FTP_SERVER" -e "
+            set ftp:ssl-force true; set ftp:ssl-protect-data true; set net:max-retries 3;
+            mirror -R --verbose --no-perms upload/ $REMOTE/;
+            bye"
+
+      - name: 公開後の表示を確認
+        run: |
+          sleep 5
+          for p in blog/ blog/rss.xml blog/sitemap.xml blog/og.png; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$SITE/$p")
+            echo "$code $SITE/$p"
+            [ "$code" = "200" ] || exit 1
+          done
+          curl -s "$SITE/blog/" | grep -q 'class="nk-column"' && echo "/blog/ を確認しました"
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$SITE/")
+          echo "トップページ: HTTP $code"

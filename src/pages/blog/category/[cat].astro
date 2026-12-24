@@ -1,0 +1,24 @@
+---
+import BlogListPage from '../../../components/BlogListPage.astro';
+import { CATEGORIES } from '../../../config/blog';
+import { getPosts, type Post } from '../../../lib/blog';
+
+// 6つのカテゴリすべてにページを作る（記事が0本のあいだは検索に出さない）
+export async function getStaticPaths() {
+  const all = await getPosts();
+  return CATEGORIES.map((c) => ({ params: { cat: c.slug }, props: { c, posts: all.filter((p) => p.data.category === c.name) } }));
+}
+interface Props { c: (typeof CATEGORIES)[number]; posts: Post[] }
+const { c, posts } = Astro.props;
+const poses: Record<string, string> = { neko: 'curl', chiho: 'walk', shumi: 'stretch', seiji: 'sit', mukashi: 'loaf', sonota: 'back' };
+---
+<BlogListPage
+  title={`${c.name}｜nekoyashiki コラム`}
+  description={c.description}
+  heading={c.name}
+  eyebrow={c.en}
+  lead={c.lead}
+  posts={posts}
+  category={c.name}
+  pose={poses[c.slug]}
+/>
