@@ -96,3 +96,19 @@ Cloudflare Pages / Netlify / Vercel の場合は、このリポジトリをつ�
 ## お問い合わせフォーム
 
 送信は `public/contact.php`（エックスサーバーの PHP でメール送信）。届け先・差出人・自動返信の署名はファイル先頭の「設定」で変えられます。`npm run dev` では PHP が動かないので、送信の確認は本番サイトで行ってください。
+
+## WordPress 側の基本設定（`wp/`）
+
+公開中の nekoyashiki.life は WordPress です。固定ページの本文は WordPress の管理画面で編集し、次の2つだけをこのリポジトリで管理します。
+`.github/workflows/deploy-wp-addons.yml` が、`wp/` を main に取り込んだときに、この2つとアイコン・共有画像だけをサーバーに送ります（WordPress のファイルは消しません。公開後にページが表示できなければ、プラグインを自動で取り外します）。
+
+- `wp/mu-plugins/nekoyashiki-site.php`（`wp-content/mu-plugins/` に置くと自動で有効）
+  - ページごとのタイトル・説明文・OGP、アイコン
+  - キャッチフレーズの初期値（英語）の置き換え
+  - コメントとピンバックの停止
+  - 使っていないページの転送（`/privacy-policy/` → `/privacy/`、初期の投稿 → `/blog/`、投稿者ページ → `/`）
+  - サイトマップの整理（投稿者・初期の投稿を外し、`/design/` を追加。robots.txt にコラムのサイトマップを追加）
+  - フォームの送信先（本文の `data-endpoint=""` を `/nk-form.php` に差し替え、メールアプリを開かずに送信）
+  - アクセス解析：ファイル先頭の `NKYS_GA4_ID` に GA4 の測定IDを入れると、計測と、電話・メール・予約・LINE・フォームのクリック、フォーム送信完了のイベントが記録されます
+  - Search Console：`NKYS_GSC_VERIFICATION` に確認用の値を入れると、確認用タグを出力します
+- `wp/root/nk-form.php`：フォームの送信処理（届け先 yukky@nekoyashiki.life、自動返信つき）
