@@ -59,70 +59,101 @@ toggle?.addEventListener('click', () => setMenu(!header?.classList.contains('is-
 header?.querySelector('[data-menu-close]')?.addEventListener('click', () => setMenu(false));
 document.addEventListener('keydown', (e) => e.key === 'Escape' && setMenu(false));
 
-/* ───── 木漏れ日（葉の影がゆっくり揺れる） ───── */
+/* ───── 木漏れ日（葉の影がゆっくり揺れる） ─────
+   ・CSS の blur() は使わず、ふちがぼやけた丸（放射グラデーション）を小さなキャンバスに描いて引き伸ばす
+     （画面全体のぼかしを毎回かけ直すと、スクロール中のチラつき・カクつきの原因になるため）
+   ・スマホのアドレスバーの伸び縮みで高さだけ変わっても描き直さない（消えて一瞬白くなるのを防ぐ）
+   ・葉の位置は画面に対する割合で持つので、幅が変わっても模様が飛ばない */
 const canvas = document.querySelector<HTMLCanvasElement>('[data-sunlight]');
 if (canvas) {
   const ctx = canvas.getContext('2d')!;
-  const SCALE = 0.125; // 小さく描いて引き伸ばす（ぼかしと合わせて軽く）
+  const SCALE = 0.125;
   type Leaf = { x: number; y: number; r: number; a: number; sx: number; sy: number; ph: number; sp: number };
-  let leaves: Leaf[] = [];
-  let w = 0;
-  let h = 0;
   const seed = (n: number) => {
     const x = Math.sin(n * 9301 + 49297) * 233280;
     return x - Math.floor(x);
   };
-  const resize = () => {
-    w = canvas.width = Math.ceil(window.innerWidth * SCALE);
-    h = canvas.height = Math.ceil(window.innerHeight * SCALE);
-    leaves = [];
-    const clusters = 16;
-    for (let c = 0; c < clusters; c++) {
-      const cx = seed(c + 1) * w * 1.2 - w * 0.1;
-      const cy = seed(c + 50) * h * 1.2 - h * 0.1;
-      const n = 5 + Math.floor(seed(c + 99) * 6);
-      for (let i = 0; i < n; i++) {
-        const k = c * 20 + i;
-        leaves.push({
-          x: cx + (seed(k + 200) - 0.5) * w * 0.22,
-          y: cy + (seed(k + 300) - 0.5) * h * 0.22,
-          r: (0.05 + seed(k + 400) * 0.07) * Math.max(w, h),
-          a: seed(k + 500) * Math.PI,
-          sx: 0.6 + seed(k + 600) * 0.6,
-          sy: 0.35 + seed(k + 700) * 0.4,
-          ph: seed(k + 800) * Math.PI * 2,
-          sp: 0.25 + seed(k + 900) * 0.35,
-        });
-      }
+  // 位置と大きさは 0〜1 の割合（r は長い辺に対する割合）
+  const leaves: Leaf[] = [];
+  for (let c = 0; c < 16; c++) {
+    const cx = seed(c + 1) * 1.2 - 0.1;
+    const cy = seed(c + 50) * 1.2 - 0.1;
+    const n = 5 + Math.floor(seed(c + 99) * 6);
+    for (let i = 0; i < n; i++) {
+      const k = c * 20 + i;
+      leaves.push({
+        x: cx + (seed(k + 200) - 0.5) * 0.22,
+        y: cy + (seed(k + 300) - 0.5) * 0.22,
+        r: 0.05 + seed(k + 400) * 0.07,
+        a: seed(k + 500) * Math.PI,
+        sx: 0.6 + seed(k + 600) * 0.6,
+        sy: 0.35 + seed(k + 700) * 0.4,
+        ph: seed(k + 800) * Math.PI * 2,
+        sp: 0.25 + seed(k + 900) * 0.35,
+      });
     }
+  }
+  let w = 0;
+  let h = 0;
+  let sprite: HTMLCanvasElement | null = null;
+  // ふちのぼやけた丸を1つだけ作っておき、それを回転・伸縮して貼る
+  const makeSprite = () => {
+    const S = 64;
+    const c = document.createElement('canvas');
+    c.width = c.height = S;
+    const g = c.getContext('2d')!;
+    const grad = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+    grad.addColorStop(0, 'rgba(80,80,80,0.16)');
+    grad.addColorStop(0.55, 'rgba(80,80,80,0.12)');
+    grad.addColorStop(1, 'rgba(80,80,80,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, S, S);
+    sprite = c;
   };
-  let last = 0;
   const draw = (t: number) => {
-    if (t - last > 33) {
-      last = t;
-      const s = t / 1000;
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = 'rgba(80,80,80,0.12)';
-      for (const l of leaves) {
-        const dx = Math.sin(s * l.sp + l.ph) * l.r * 0.18 + Math.sin(s * 0.13) * w * 0.01;
-        const dy = Math.cos(s * l.sp * 0.8 + l.ph) * l.r * 0.12;
-        ctx.save();
-        ctx.translate(l.x + dx, l.y + dy);
-        ctx.rotate(l.a + Math.sin(s * l.sp * 0.6 + l.ph) * 0.25);
-        ctx.scale(l.sx, l.sy);
-        ctx.beginPath();
-        ctx.arc(0, 0, l.r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
+    const s = t / 1000;
+    const L = Math.max(w, h);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+    for (const l of leaves) {
+      const r = l.r * L * 1.35; // ぼかしで広がっていた分、少し大きめに
+      const dx = Math.sin(s * l.sp + l.ph) * l.r * L * 0.18 + Math.sin(s * 0.13) * w * 0.01;
+      const dy = Math.cos(s * l.sp * 0.8 + l.ph) * l.r * L * 0.12;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.translate(l.x * w + dx, l.y * h + dy);
+      ctx.rotate(l.a + Math.sin(s * l.sp * 0.6 + l.ph) * 0.25);
+      ctx.scale(l.sx, l.sy);
+      ctx.drawImage(sprite!, -r, -r, r * 2, r * 2);
     }
-    if (!reduce && !document.hidden) requestAnimationFrame(draw);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
   };
+  let lastW = -1;
+  const resize = () => {
+    const vw = document.documentElement.clientWidth || window.innerWidth;
+    // 高さは「アドレスバーが縮んだ時の最大」で取り、伸び縮みでは作り直さない
+    const vh = Math.max(window.innerHeight, document.documentElement.clientHeight, screen.height || 0);
+    if (vw === lastW && canvas.height >= Math.ceil(vh * SCALE)) return;
+    lastW = vw;
+    w = canvas.width = Math.ceil(vw * SCALE);
+    h = canvas.height = Math.ceil(vh * SCALE);
+    draw(performance.now()); // サイズを変えると中身が消えるので、すぐ描き直す
+  };
+  makeSprite();
   resize();
   window.addEventListener('resize', resize);
-  requestAnimationFrame(draw);
-  document.addEventListener('visibilitychange', () => !document.hidden && !reduce && requestAnimationFrame(draw));
+  if (!reduce) {
+    let last = 0;
+    // 見えていないタブでは requestAnimationFrame 自体が止まるので、そのまま回し続ける
+    const loop = (t: number) => {
+      if (t - last > 50) {
+        last = t;
+        draw(t);
+      }
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
 }
 
 /* ───── 「デザインできるもの」の進み具合の線 ───── */
@@ -154,9 +185,25 @@ if (gallery && track) {
   const measure = () => {
     loopW = (track.children[originals.length] as HTMLElement).offsetLeft - (track.children[0] as HTMLElement).offsetLeft;
   };
-  measure();
-  window.addEventListener('resize', measure);
+  // 横のパララックス用に、各写真の位置と幅を先に測っておく
+  // （毎フレーム getBoundingClientRect で測ると、そのたびに再計算が走ってカクつくため）
   const imgs = Array.from(track.querySelectorAll<HTMLImageElement>('img'));
+  let boxes: { img: HTMLImageElement; left: number; width: number }[] = [];
+  let baseLeft = 0;
+  const measureAll = () => {
+    measure();
+    const prev = track.style.transform;
+    track.style.transform = 'none';
+    baseLeft = track.getBoundingClientRect().left;
+    boxes = imgs.map((img) => {
+      const r = img.parentElement!.getBoundingClientRect();
+      return { img, left: r.left - baseLeft, width: r.width };
+    });
+    track.style.transform = prev;
+  };
+  measureAll();
+  window.addEventListener('resize', measureAll);
+  window.addEventListener('load', measureAll);
 
   let x = -loopW * 0.25;
   let v = 0;
@@ -177,11 +224,11 @@ if (gallery && track) {
       track.style.transform = `translate3d(${x.toFixed(2)}px,0,0)`;
       // 横方向のパララックス
       const vw = window.innerWidth;
-      for (const img of imgs) {
-        const r = img.parentElement!.getBoundingClientRect();
-        if (r.right < -50 || r.left > vw + 50) continue;
-        const c = (r.left + r.width / 2) / vw - 0.5;
-        img.style.transform = `translate3d(${(-c * r.width * 0.16).toFixed(2)}px,0,0)`;
+      for (const b of boxes) {
+        const left = baseLeft + b.left + x;
+        if (left + b.width < -50 || left > vw + 50) continue;
+        const c = (left + b.width / 2) / vw - 0.5;
+        b.img.style.transform = `translate3d(${(-c * b.width * 0.16).toFixed(2)}px,0,0)`;
       }
     }
     requestAnimationFrame(tick);
@@ -240,3 +287,10 @@ const footer = document.querySelector('.dz-footer');
 if (footer) {
   new IntersectionObserver(([en]) => document.body.classList.toggle('is-footer', en.isIntersecting), { rootMargin: '0px 0px -60% 0px' }).observe(footer);
 }
+
+/* ───── 固定の写真（窓から見える写真・フッターの背景）は、窓が近づいた時だけ描く ───── */
+document.querySelectorAll<HTMLElement>('[data-fixed-window]').forEach((img) => {
+  const win = img.parentElement!;
+  if (!('IntersectionObserver' in window)) return;
+  new IntersectionObserver(([en]) => img.classList.toggle('is-away', !en.isIntersecting), { rootMargin: '50% 0px 50% 0px' }).observe(win);
+});

@@ -61,7 +61,8 @@ html.dz-html { font-size: 62.5%; -webkit-text-size-adjust: 100%; }
 @keyframes dz-fade { to { opacity: 1; } }
 
 /* ───── 木漏れ日 ───── */
-.dz-sunlight { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; opacity: 0; filter: blur(14px); transition: opacity 3s; }
+/* 高さは 100lvh（アドレスバーの伸び縮みで変わらない）。ぼかしはキャンバス内で描くので filter は使わない */
+.dz-sunlight { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; pointer-events: none; z-index: 0; opacity: 0; transition: opacity 3s; transform: translateZ(0); }
 .dz-sunlight.is-on { opacity: 0.5; }
 
 /* ───── 右上のメニュー ───── */
@@ -157,7 +158,9 @@ html.dz-html { font-size: 62.5%; -webkit-text-size-adjust: 100%; }
 /* ───── 窓から見える写真 ───── */
 .dz-eyecatch { margin-top: clamp(120px, 9.45vw + 121px, 250px); padding: 0 var(--dz-side); }
 .dz-eyecatch__mask { position: relative; height: clamp(240px, 27.3vw + 147px, 520px); max-height: 95lvh; clip-path: inset(0 round 10px); }
-.dz-eyecatch__image { position: fixed; top: 2.5lvh; height: 95lvh; left: var(--dz-side); right: var(--dz-side); pointer-events: none; }
+.dz-eyecatch__image { position: fixed; top: 2.5lvh; height: 95lvh; left: var(--dz-side); right: var(--dz-side); pointer-events: none; transform: translateZ(0); backface-visibility: hidden; }
+/* 窓が画面から遠い間は固定の写真を描かない（スクロール中に写真が窓の外へ一瞬はみ出すチラつき対策） */
+.dz [data-fixed-window].is-away { visibility: hidden; }
 .dz-eyecatch__image img { width: 100%; height: 100%; object-fit: cover; }
 
 /* ───── デザインできるもの ───── */
@@ -249,8 +252,9 @@ html.dz-html { font-size: 62.5%; -webkit-text-size-adjust: 100%; }
 .dz-cta__image.-right { top: max(-8.4vw + 34.8px, -80px); right: -65px; }
 
 /* ───── フッター ───── */
-.dz-footer { position: relative; z-index: 1; height: 100vh; height: 100lvh; clip-path: inset(0); }
-.dz-footer__bg { position: fixed; inset: 0; height: 100lvh; pointer-events: none; }
+/* 窓の切り抜きは clip-path ではなく mask-image で（固定の背景が Safari でチラつきにくい） */
+.dz-footer { position: relative; z-index: 1; height: 100vh; height: 100lvh; -webkit-mask-image: linear-gradient(#000, #000); mask-image: linear-gradient(#000, #000); }
+.dz-footer__bg { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; pointer-events: none; transform: translateZ(0); backface-visibility: hidden; }
 .dz-footer__bg img { width: 100%; height: 100%; object-fit: cover; object-position: center bottom; }
 .dz-footer__container { position: relative; padding: clamp(60px, 5vw, 80px) clamp(20px, 2.9vw, 42px); }
 .dz-footer__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 30px; }
