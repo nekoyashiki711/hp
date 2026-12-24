@@ -1,50 +1,56 @@
-// コラムの「系統」と「カテゴリ」
-// 記事の .md には category だけを書きます。系統はカテゴリから自動で決まるので、1つの記事が2つの系統に混ざることはありません。
+// コラムのカテゴリ（2026-12-24 決定の6つ）
+// 記事の .md の category には name を1つだけ書きます。slug はカテゴリページのURL（/blog/category/<slug>/）です。
+// 並びはここに書いた順で、タブやカテゴリ一覧に出ます。
 
-export const SERIES = {
-  shigoto: {
-    label: 'しごとの話',
-    en: 'WORK',
-    path: '/blog/shigoto/',
-    title: 'しごとの話｜宮城の運送・建築・事務を軽くするコラム｜nekoyashiki',
-    description:
-      '宮城県仙台市の nekoyashiki のコラム「しごとの話」。運送・建築の現場のIT・DX化、事務や経理の負担を減らす工夫、新規事業や売上の柱を増やすヒントをお届けします。',
-    lead: '運送・建築の現場や事務の仕事を軽くするやり方と、売上の柱を増やすヒントを書いています。',
-  },
-  kurashi: {
-    label: 'ていねいな暮らし',
-    en: 'LOCAL LIFE',
-    path: '/blog/kurashi/',
-    title: 'ていねいな暮らし｜宮城・東北の山、温泉、食、祭りのコラム｜nekoyashiki',
-    description:
-      'nekoyashiki のコラム「ていねいな暮らし」。宮城・東北の山と温泉、日本酒や名物、祭りと歴史、移住や開業の情報を、地元で暮らす目線でお届けします。',
-    lead: '宮城・東北の山や温泉、食べもの、祭りと歴史を、地元で暮らす目線で紹介しています。',
-  },
-} as const;
-
-export type SeriesKey = keyof typeof SERIES;
-
-// name は .md の category に書く文字、slug はカテゴリページのURL（/blog/category/<slug>/）
 export const CATEGORIES = [
-  { name: '運送・建築', slug: 'unso-kenchiku', series: 'shigoto' },
-  { name: '業務のIT・DX化', slug: 'dx', series: 'shigoto' },
-  { name: '事務・経理', slug: 'jimu-keiri', series: 'shigoto' },
-  { name: '新規事業・副業', slug: 'shinki-jigyo', series: 'shigoto' },
-  { name: 'HP・集客', slug: 'hp-shukyaku', series: 'shigoto' },
-  { name: 'デザイン', slug: 'design', series: 'shigoto' },
-  { name: '暮らしのサービス', slug: 'kurashi-service', series: 'shigoto' },
-  { name: '食べる・飲む', slug: 'taberu-nomu', series: 'kurashi' },
-  { name: '山・自転車・スキー', slug: 'outdoor', series: 'kurashi' },
-  { name: '温泉・旅', slug: 'onsen-tabi', series: 'kurashi' },
-  { name: '祭り・歴史', slug: 'matsuri-rekishi', series: 'kurashi' },
-  { name: '移住・開業', slug: 'iju-kaigyo', series: 'kurashi' },
-  { name: 'お知らせ', slug: 'oshirase', series: null },
-] as const satisfies readonly { name: string; slug: string; series: SeriesKey | null }[];
+  {
+    name: 'ねこのはなし',
+    slug: 'neko',
+    en: 'CATS',
+    lead: '屋号の由来にもなった、猫だらけの家のこと。保護猫のことも。',
+    description: '宮城県仙台市の nekoyashiki（ねこやしき）のコラム「ねこのはなし」。屋号の由来になった猫だらけの家のこと、保護猫の支援のことを書いています。',
+  },
+  {
+    name: '地方のはなし',
+    slug: 'chiho',
+    en: 'LOCAL',
+    lead: '宮城・東北のまちのこと。地方で働くこと、地方を元気にすること。',
+    description: 'nekoyashiki のコラム「地方のはなし」。宮城県大崎市をはじめ、宮城・東北のまちのこと、地方創生や地方で働くことについて書いています。',
+  },
+  {
+    name: '趣味のはなし',
+    slug: 'shumi',
+    en: 'HOBBY',
+    lead: 'ロードバイク、スキー、キャンプ、ゲーム、DJ。仕事の外の時間のこと。',
+    description: 'nekoyashiki のコラム「趣味のはなし」。代表のゆっきーが、ロードバイク・スキー・キャンプ・ゲーム・DJなど、仕事の外の時間のことを書いています。',
+  },
+  {
+    name: '政治のはなし',
+    slug: 'seiji',
+    en: 'POLICY',
+    lead: '制度やルールが、地方の仕事と暮らしにどう関わるか。',
+    description: 'nekoyashiki のコラム「政治のはなし」。法律や制度の変化が、宮城・地方の仕事と暮らしにどう関わるかを、現場の目線で書いています。',
+  },
+  {
+    name: '昔のはなし',
+    slug: 'mukashi',
+    en: 'MEMORIES',
+    lead: '街フェス、音楽イベント、現場の仕事。これまでのこと。',
+    description: 'nekoyashiki のコラム「昔のはなし」。仙台での街フェスや音楽イベント、運送・建築の現場など、代表のこれまでのことを書いています。',
+  },
+  {
+    name: 'その他',
+    slug: 'sonota',
+    en: 'OTHERS',
+    lead: 'お知らせや、どこにも入らないはなし。',
+    description: 'nekoyashiki のコラム「その他」。お知らせや、運営しているメディアのことなど、ほかのカテゴリに入らないはなしをまとめています。',
+  },
+] as const;
 
 export type Category = (typeof CATEGORIES)[number];
 export type CategoryName = Category['name'];
 
-export const CATEGORY_NAMES = CATEGORIES.map((c) => c.name) as [CategoryName, ...CategoryName[]];
+export const CATEGORY_NAMES = CATEGORIES.map((c) => c.name) as unknown as [CategoryName, ...CategoryName[]];
 
 export const categoryOf = (name: string): Category => {
   const c = CATEGORIES.find((x) => x.name === name);
@@ -53,5 +59,5 @@ export const categoryOf = (name: string): Category => {
 };
 export const categoryPath = (name: string) => `/blog/category/${categoryOf(name).slug}/`;
 
-// 記事のファイル名に使えない名前（一覧ページのURLと重なるため）
-export const RESERVED_SLUGS = ['shigoto', 'kurashi', 'category'];
+// 記事のファイル名に使えない名前（一覧ページなどのURLと重なるため）
+export const RESERVED_SLUGS = ['category', 'images', 'page'];

@@ -17,10 +17,18 @@ interface Props {
   article?: { published: string; modified: string };
   /** 相談の帯の見出し（省略すると公開中のサイトと同じ「まずは、お話から。」） */
   ctaTitle?: string;
+  /** 相談の帯を出すか */
+  cta?: boolean;
+  /** OGP 画像（public/ からのパス、1200×630）と説明 */
+  image?: string;
+  imageAlt?: string;
+  /** 一覧の次のページなど（rel=prev/next） */
+  prev?: string;
+  next?: string;
 }
-const { title, description, noindex = false, article, ctaTitle } = Astro.props;
+const { title, description, noindex = false, article, ctaTitle, cta: showCta = true, image = '/blog/og.png', imageAlt, prev, next } = Astro.props;
 const canonical = new URL(Astro.url.pathname, SITE.url).href;
-const ogImage = new URL('/blog/og.png', SITE.url).href;
+const ogImage = new URL(image, SITE.url).href;
 const ctaHtml = ctaTitle ? cta.replace(/(<h2 class="cta-box__title">)[\s\S]*?(<\/h2>)/, `$1${ctaTitle}$2`) : cta;
 ---
 <!doctype html>
@@ -43,9 +51,18 @@ const ctaHtml = ctaTitle ? cta.replace(/(<h2 class="cta-box__title">)[\s\S]*?(<\
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:width" content="1200" />
+    <meta property="og:image:type" content="image/png" />
     <meta property="og:image:height" content="630" />
+    {imageAlt && <meta property="og:image:alt" content={imageAlt} />}
     <meta property="og:locale" content="ja_JP" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    {article && <meta name="author" content={`${SITE.representative}（${SITE.nickname}）`} />}
+    {prev && <link rel="prev" href={prev} />}
+    {next && <link rel="next" href={next} />}
+    <meta name="theme-color" content="#FFFFFF" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="alternate" type="application/rss+xml" title="nekoyashiki コラム" href="/blog/rss.xml" />
@@ -58,7 +75,7 @@ const ctaHtml = ctaTitle ? cta.replace(/(<h2 class="cta-box__title">)[\s\S]*?(<\
         <Fragment set:html={before} />
         <main id="main">
           <slot />
-          <Fragment set:html={ctaHtml} />
+          {showCta && <Fragment set:html={ctaHtml} />}
         </main>
         <Fragment set:html={after} />
       </div>

@@ -1,11 +1,11 @@
 ---
-// コラムの一覧ページ共通（すべて／系統／カテゴリ）。見た目は公開中のサイトに合わせています（src/layouts/LiveShell.astro）
+// コラムの一覧ページ共通（すべて／カテゴリ）。見た目は公開中のサイトに合わせています（src/layouts/LiveShell.astro）
 import LiveShell from '../layouts/LiveShell.astro';
 import ColumnHero from './ColumnHero.astro';
 import PostList from './PostList.astro';
-import { SERIES, CATEGORIES, categoryPath, type SeriesKey } from '../config/blog';
+import { CATEGORIES, categoryPath } from '../config/blog';
 import { PATHS, SITE } from '../config/site';
-import type { Post } from '../lib/blog';
+import { imageOf, type Post } from '../lib/blog';
 
 interface Props {
   title: string;
@@ -14,31 +14,33 @@ interface Props {
   eyebrow: string;
   lead: string;
   posts: Post[];
-  /** 今いる系統（タブの選択状態とカテゴリ一覧に使う）。'all' は全記事 */
-  series: SeriesKey | 'all';
   /** カテゴリページのときのカテゴリ名 */
   category?: string;
-  /** 記事が1本以上あるカテゴリ（0本のカテゴリはリンクを出さない） */
-  usedCategories: string[];
   pose?: string;
 }
-const { title, description, heading, eyebrow, lead, posts, series, category, usedCategories, pose } = Astro.props;
-const tabs = [
-  { key: 'all', label: 'すべて', en: 'ALL', href: PATHS.blog },
-  ...(Object.keys(SERIES) as SeriesKey[]).map((k) => ({ key: k, label: SERIES[k].label, en: SERIES[k].en, href: SERIES[k].path })),
+const { title, description, heading, eyebrow, lead, posts, category, pose } = Astro.props;
+const tabs = [{ name: 'すべて', en: 'ALL', href: PATHS.blog, current: !category }, ...CATEGORIES.map((c) => ({ name: c.name, en: c.en, href: categoryPath(c.name), current: c.name === category }))];
+const crumbs = [{ name: 'コラム', href: PATHS.blog }, ...(category ? [{ name: category, href: categoryPath(category) }] : [])];
+const url = new URL(Astro.url.pathname, SITE.url).href;
+const ld = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [{ name: 'トップ', href: '/' }, ...crumbs].map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: new URL(c.href, SITE.url).href })),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': category ? 'CollectionPage' : 'Blog',
+    name: category ? `${category}｜nekoyashiki コラム` : 'nekoyashiki コラム',
+    description,
+    url,
+    inLanguage: 'ja',
+    publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url + '/', logo: { '@type': 'ImageObject', url: new URL('/blog/icon-512.png', SITE.url).href } },
+    ...(category
+      ? { mainEntity: { '@type': 'ItemList', itemListElement: posts.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: new URL(`/blog/${p.id}/`, SITE.url).href, name: p.data.title })) } }
+      : { blogPost: posts.map((p) => ({ '@type': 'BlogPosting', headline: p.data.title, url: new URL(`/blog/${p.id}/`, SITE.url).href, datePublished: p.data.date.toISOString().slice(0, 10), image: new URL(imageOf(p), SITE.url).href })) }),
+  },
 ];
-const cats = CATEGORIES.filter((c) => (series === 'all' ? true : c.series === series) && usedCategories.includes(c.name));
-const crumbs = [
-  { name: 'コラム', href: PATHS.blog },
-  ...(series !== 'all' ? [{ name: SERIES[series].label, href: SERIES[series].path }] : []),
-  ...(category ? [{ name: category, href: categoryPath(category) }] : []),
-];
-const ld = {
-  '@context': 'https://schema.org',
-  '@type': 'BreadcrumbList',
-  itemListElement: [{ name: 'トップ', href: '/' }, ...crumbs].map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: new URL(c.href, SITE.url).href })),
-};
-const isTop = series === 'all' && !category;
 ---
 <LiveShell title={title} description={description} noindex={posts.length === 0}>
   <script type="application/ld+json" set:html={JSON.stringify(ld)} slot="head" />
@@ -46,47 +48,38 @@ const isTop = series === 'all' && !category;
 
   <section class="section section--light">
     <div class="container">
-      <div class="col-filter">
-        <nav class="col-tabs" aria-label="コラムのテーマ">
+      <nav class="col-filter" aria-label="カテゴリ">
+        <ul class="col-tabs">
           {tabs.map((t) => (
-            <a href={t.href} class:list={['col-tabs__a', { 'is-current': t.key === series }]} aria-current={t.key === series && !category ? 'page' : undefined}>{t.label}<small lang="en">{t.en}</small></a>
+            <li><a href={t.href} class:list={['col-tabs__a', { 'is-current': t.current }]} aria-current={t.current ? 'page' : undefined}>{t.name}<small lang="en">{t.en}</small></a></li>
           ))}
-        </nav>
-        {cats.length > 0 && (
-          <ul class="col-cats" aria-label="カテゴリ">
-            {cats.map((c) => (
-              <li><a href={categoryPath(c.name)} aria-current={c.name === category ? 'page' : undefined}>{c.name}</a></li>
-            ))}
-          </ul>
-        )}
-      </div>
+        </ul>
+      </nav>
       {posts.length === 0 ? (
-        <p class="soon">この項目の記事を準備しています。<a href={PATHS.blog}>すべての記事</a>もご覧ください。</p>
+        <p class="soon">このカテゴリの記事を準備しています。<a href={PATHS.blog}>すべての記事</a>もご覧ください。</p>
       ) : (
         <>
           <p class="col-count"><b>{posts.length}</b>本の記事</p>
-          <PostList posts={posts} showSeries={series === 'all'} />
+          <PostList posts={posts} eager={3} />
         </>
       )}
     </div>
   </section>
 
-  {isTop && (
+  {!category && (
     <section class="section">
       <div class="container">
-        <p class="eyebrow" lang="en">THEMES</p>
-        <h2 class="h2">2つのテーマで書いています</h2>
-        <div class="col-series">
-          {(Object.keys(SERIES) as SeriesKey[]).map((k) => (
-            <a href={SERIES[k].path} class="col-series__a entry-card">
-              <p class="col-series__en" lang="en">{SERIES[k].en}</p>
-              <p class="col-series__name">{SERIES[k].label}</p>
-              <p class="col-series__lead">{SERIES[k].lead}</p>
-              <p class="col-series__cats">{CATEGORIES.filter((c) => c.series === k).map((c) => <span class="col-chip">{c.name}</span>)}</p>
-              <p class="col-series__more">「{SERIES[k].label}」を読む →</p>
-            </a>
+        <p class="eyebrow" lang="en">CATEGORY</p>
+        <h2 class="h2">カテゴリから読む</h2>
+        <ul class="col-series">
+          {CATEGORIES.map((c) => (
+            <li><a href={categoryPath(c.name)} class="col-series__a entry-card">
+              <span class="col-series__en" lang="en">{c.en}</span>
+              <span class="col-series__name">{c.name}</span>
+              <span class="col-series__lead">{c.lead}</span>
+            </a></li>
           ))}
-        </div>
+        </ul>
       </div>
     </section>
   )}

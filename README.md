@@ -85,9 +85,11 @@ Cloudflare Pages / Netlify / Vercel の場合は、このリポジトリをつ�
 - WordPress のメニューやフッターにコラムへのリンクを足すときは、WordPress 側で `/blog/` へのリンクを追加してください（次の公開でコラム側のメニューにも反映されます）。
 - Google Search Console に `https://nekoyashiki.life/blog/sitemap.xml` を追加すると、記事が検索に載りやすくなります。
 
-### 2つの系統とカテゴリ
+### カテゴリとアイキャッチ
 
-コラムは「しごとの話」（`/blog/shigoto/`）と「ていねいな暮らし」（`/blog/kurashi/`）の2系統に分かれています。記事には `category` を1つだけ書けば、系統は自動で決まります。カテゴリの一覧と系統の対応は `src/config/blog.ts` にあり、カテゴリごとの一覧ページ（`/blog/category/<slug>/`）は記事が1本以上あるものだけ作られます。
+カテゴリは「ねこのはなし」「地方のはなし」「趣味のはなし」「政治のはなし」「昔のはなし」「その他」の6つです（`src/config/blog.ts`）。記事には `category` を1つだけ書きます。カテゴリごとの一覧は `/blog/category/<slug>/`。
+
+アイキャッチ（1200×630、SNSでシェアしたときの画像にもなります）は `node scripts/make-eyecatch.cjs` で作れます。スクリプトの `ITEMS` に1行足して実行し、記事の `image:` に `/blog/images/<slug>.png` を書いてください。写真に替えるときは同じファイル名で上書きします。仕事に関係する記事は `cta: true` にすると、記事の下に相談の帯が出ます。
 
 広告料・紹介料をいただいた記事は `pr: true`（広告主名は `sponsor:`）を必ず付けてください。一覧と記事冒頭に「PR」表記が入ります。
 

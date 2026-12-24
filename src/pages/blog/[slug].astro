@@ -1,27 +1,24 @@
 ---
 import LiveShell from '../../layouts/LiveShell.astro';
 import { render } from 'astro:content';
-import { getPosts, fmtDate, isoDate, relatedPosts, seriesOf, type Post } from '../../lib/blog';
-import { SERIES, categoryPath } from '../../config/blog';
+import { getPosts, fmtDate, isoDate, relatedPosts, imageOf, type Post } from '../../lib/blog';
+import { categoryOf, categoryPath } from '../../config/blog';
 import PostList from '../../components/PostList.astro';
 import { SITE, PATHS } from '../../config/site';
 
 export async function getStaticPaths() {
   const posts = await getPosts();
-  // 前後の記事は同じ系統の中でたどる（お知らせはお知らせ同士）
-  return posts.map((post) => {
-    const same = posts.filter((p) => seriesOf(p) === seriesOf(post));
-    const i = same.indexOf(post);
-    return { params: { slug: post.id }, props: { post, newer: same[i - 1], older: same[i + 1], related: relatedPosts(post, posts) } };
-  });
+  return posts.map((post, i) => ({ params: { slug: post.id }, props: { post, newer: posts[i - 1], older: posts[i + 1], related: relatedPosts(post, posts) } }));
 }
 interface Props { post: Post; newer?: Post; older?: Post; related: Post[] }
 const { post, newer, older, related } = Astro.props;
-const sKey = seriesOf(post);
-const series = sKey ? SERIES[sKey] : null;
+const cat = categoryOf(post.data.category);
 const catHref = categoryPath(post.data.category);
-const { Content } = await render(post);
+const { Content, headings } = await render(post);
 const url = new URL(`/blog/${post.id}/`, SITE.url).href;
+const image = imageOf(post);
+const imageAlt = post.data.imageAlt ?? post.data.title;
+const toc = headings.filter((h) => h.depth === 2);
 const ld = [
   {
     '@context': 'https://schema.org',
@@ -30,12 +27,15 @@ const ld = [
     description: post.data.description,
     datePublished: isoDate(post.data.date),
     dateModified: isoDate(post.data.updated ?? post.data.date),
-    mainEntityOfPage: url,
-    articleSection: series ? `${series.label} / ${post.data.category}` : post.data.category,
+    mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+    url,
+    inLanguage: 'ja',
+    articleSection: post.data.category,
     keywords: post.data.tags.join(','),
-    image: new URL('/blog/og.png', SITE.url).href,
-    author: { '@type': 'Person', name: SITE.representative, url: new URL(PATHS.about, SITE.url).href },
-    publisher: { '@type': 'Organization', name: SITE.name, logo: { '@type': 'ImageObject', url: new URL('/blog/icon-512.png', SITE.url).href } },
+    image: { '@type': 'ImageObject', url: new URL(image, SITE.url).href, width: 1200, height: 630 },
+    author: { '@type': 'Person', name: SITE.representative, alternateName: SITE.nickname, jobTitle: '代表', url: new URL(PATHS.about, SITE.url).href, worksFor: { '@type': 'Organization', name: SITE.name, url: SITE.url + '/' } },
+    publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url + '/', logo: { '@type': 'ImageObject', url: new URL('/blog/icon-512.png', SITE.url).href } },
+    isPartOf: { '@type': 'Blog', name: 'nekoyashiki コラム', url: new URL(PATHS.blog, SITE.url).href },
   },
   {
     '@context': 'https://schema.org',
@@ -43,38 +43,46 @@ const ld = [
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'トップ', item: SITE.url + '/' },
       { '@type': 'ListItem', position: 2, name: 'コラム', item: new URL(PATHS.blog, SITE.url).href },
-      ...(series ? [{ '@type': 'ListItem', position: 3, name: series.label, item: new URL(series.path, SITE.url).href }] : []),
-      { '@type': 'ListItem', position: series ? 4 : 3, name: post.data.title, item: url },
+      { '@type': 'ListItem', position: 3, name: post.data.category, item: new URL(catHref, SITE.url).href },
+      { '@type': 'ListItem', position: 4, name: post.data.title, item: url },
     ],
   },
 ];
 ---
-<LiveShell title={`${post.data.title}｜nekoyashiki コラム`} description={post.data.description} noindex={post.data.draft} article={{ published: isoDate(post.data.date), modified: isoDate(post.data.updated ?? post.data.date) }} ctaTitle="読んで気になったら、<br>ひと言どうぞ。">
+<LiveShell title={`${post.data.title}｜nekoyashiki コラム`} description={post.data.description} noindex={post.data.draft} article={{ published: isoDate(post.data.date), modified: isoDate(post.data.updated ?? post.data.date) }} image={image} imageAlt={imageAlt} cta={post.data.cta} ctaTitle="読んで気になったら、<br>ひと言どうぞ。">
   <script type="application/ld+json" set:html={JSON.stringify(ld)} slot="head" />
-  <section class="sub-hero nk-fv" data-house="off">
+  <meta property="article:section" content={post.data.category} slot="head" />
+  {post.data.tags.map((t) => <meta property="article:tag" content={t} slot="head" />)}
+  <section class="sub-hero nk-fv col-post-hero" data-house="off">
     <div class="container">
-      <nav class="crumb" aria-label="パンくずリスト"><a href="/">トップ</a><span aria-hidden="true">/</span><a href={PATHS.blog}>コラム</a><span aria-hidden="true">/</span>{series && <><a href={series.path}>{series.label}</a><span aria-hidden="true">/</span></>}<span aria-current="page">{post.data.title}</span></nav>
+      <nav class="crumb" aria-label="パンくずリスト"><a href="/">トップ</a><span aria-hidden="true">/</span><a href={PATHS.blog}>コラム</a><span aria-hidden="true">/</span><a href={catHref}>{post.data.category}</a><span aria-hidden="true">/</span><span aria-current="page">{post.data.title}</span></nav>
       <div class="sub-hero__grid col-head">
         <p class="col-head__meta">
+          <a href={catHref} class="col-head__series"><span lang="en">{cat.en}</span>{post.data.category}</a>
           <time datetime={isoDate(post.data.date)}>{fmtDate(post.data.date)}</time>
           {post.data.updated && <span>更新 <time datetime={isoDate(post.data.updated)}>{fmtDate(post.data.updated)}</time></span>}
-          {series && <a href={series.path} class="col-head__series">{series.label}</a>}
-          <a href={catHref} class="col-chip">{post.data.category}</a>
           {post.data.pr && <span class="col-pr">PR</span>}
         </p>
         <h1 class="col-head__title">{post.data.title}</h1>
         <p class="col-head__author">
           <svg width="36" height="36" viewBox="0 0 64 64" fill="none" stroke="#05AF6C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 19.6Q32 12 44.5 19.6L49.5 15.5L50.2 24.5C52.8 29 54 34.5 54 40.5C54 51 44.5 57.5 32 57.5C19.5 57.5 10 51 10 40.5C10 34.5 11.2 29 13.8 24.5L14.5 15.5Z"/><path d="M23 39h5"/><path d="M36 39h5"/></svg>
-          <span>書いた人：{SITE.name} 代表 {SITE.representative}（{SITE.nickname}）</span>
+          <span>書いた人：<a href={PATHS.about}>{SITE.name} 代表 {SITE.representative}（{SITE.nickname}）</a></span>
         </p>
       </div>
     </div>
   </section>
-  <section class="section section--light">
+  <section class="section section--light col-post-section">
     <div class="container">
       <article class="col-article">
+        <figure class="col-eyecatch"><img src={image} alt={imageAlt} width="1200" height="630" fetchpriority="high" decoding="async" /></figure>
         {post.data.pr && (
           <p class="col-notice">この記事は広告を含みます（PR）。{post.data.sponsor ? `${post.data.sponsor}さまから広告料・紹介料をいただいて掲載しています。` : '掲載にあたり広告料・紹介料をいただいています。'}</p>
+        )}
+        {toc.length >= 3 && (
+          <nav class="col-toc" aria-label="この記事の目次">
+            <p class="col-toc__h">目次</p>
+            <ol>{toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
+          </nav>
         )}
         <div class="col-body">
           <Content />
@@ -89,15 +97,15 @@ const ld = [
           {older ? <a href={`/blog/${older.id}/`} class="col-pager__older"><span lang="en">PREV</span>{older.data.title}</a> : <span />}
         </nav>
       )}
-      <p class="col-back"><a href={series ? series.path : PATHS.blog} class="btn btn--outline btn--md">{series ? `「${series.label}」の一覧へ` : 'コラムの一覧へ'}<span aria-hidden="true">→</span></a></p>
+      <p class="col-back"><a href={catHref} class="btn btn--outline btn--md">「{post.data.category}」の一覧へ<span aria-hidden="true">→</span></a></p>
     </div>
   </section>
   {related.length > 0 && (
     <section class="section">
       <div class="container">
         <p class="eyebrow" lang="en">RELATED</p>
-        <h2 class="h2">{series ? `「${series.label}」のほかの記事` : 'ほかのお知らせ'}</h2>
-        <PostList posts={related} showSeries={false} headingLevel="h3" />
+        <h2 class="h2">ほかの記事も読む</h2>
+        <PostList posts={related} headingLevel="h3" />
       </div>
     </section>
   )}

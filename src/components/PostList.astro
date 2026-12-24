@@ -1,28 +1,28 @@
 ---
 // コラムの記事カード（一覧・関連記事で共通）
-import { fmtDate, isoDate, seriesOf, type Post } from '../lib/blog';
-import { SERIES } from '../config/blog';
-interface Props { posts: Post[]; showSeries?: boolean; headingLevel?: 'h2' | 'h3' }
-const { posts, showSeries = true, headingLevel = 'h2' } = Astro.props;
+import { fmtDate, isoDate, imageOf, type Post } from '../lib/blog';
+import { categoryOf } from '../config/blog';
+interface Props { posts: Post[]; headingLevel?: 'h2' | 'h3'; eager?: number }
+const { posts, headingLevel = 'h2', eager = 0 } = Astro.props;
 const H = headingLevel;
 ---
 <ul class="col-grid">
-  {posts.map((p) => {
-    const s = seriesOf(p);
-    return (
-      <li class="col-card">
-        <a href={`/blog/${p.id}/`} class="entry-card">
-          <p class="col-card__series" lang="en">{s ? SERIES[s].en : 'NEWS'}{showSeries && s && <span lang="ja">{SERIES[s].label}</span>}</p>
+  {posts.map((p, i) => (
+    <li class="col-card">
+      <a href={`/blog/${p.id}/`} class="entry-card">
+        <span class="col-card__img"><img src={imageOf(p)} alt="" width="1200" height="630" loading={i < eager ? 'eager' : 'lazy'} decoding="async" /></span>
+        <span class="col-card__body">
+          <span class="col-card__series" lang="en">{categoryOf(p.data.category).en}</span>
           <H class="col-card__title">{p.data.title}</H>
-          <p class="col-card__desc">{p.data.description}</p>
-          <p class="col-card__foot">
+          <span class="col-card__desc">{p.data.description}</span>
+          <span class="col-card__foot">
             <time datetime={isoDate(p.data.date)}>{fmtDate(p.data.date)}</time>
             <span class="col-chip">{p.data.category}</span>
             {p.data.pr && <span class="col-pr" title="広告を含む記事です">PR</span>}
             {p.data.draft && <span class="col-draft">下書き</span>}
-          </p>
-        </a>
-      </li>
-    );
-  })}
+          </span>
+        </span>
+      </a>
+    </li>
+  ))}
 </ul>
