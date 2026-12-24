@@ -2,8 +2,11 @@
 title: nekoyashiki のホームページを公開しました
 description: 宮城県仙台市の nekoyashiki（ねこやしき）のホームページを公開しました。運送・建築の会社さまを中心に、業務のIT・DX化、HP制作、デザイン、集客のご相談を受け付けています。
 date: 2026-11-16
-category: お知らせ
+category: その他
 tags: [お知らせ]
+image: /blog/images/site-open.png
+imageAlt: nekoyashiki のホームページを公開しました
+cta: true
 ---
 
 宮城県仙台市の nekoyashiki（ねこやしき）です。ホームページを公開しました。

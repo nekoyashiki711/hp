@@ -1,0 +1,82 @@
+name: デザインのページだけを公開
+
+# /design/ のページと、その表示に使うファイルだけをエックスサーバーに送ります。
+# WordPress のファイルは消さず、上書きもしません（送るのは下の4か所だけ、削除はしません）。
+#   design/            … ページ本体
+#   _astro/design*.js  … ページの動き
+#   assets/design/     … 仮画像
+#   assets/cats/       … 猫のイラスト
+# デザインのページのファイルを main に取り込むと自動で実行されます。
+# Actions 画面の「Run workflow」から手動でも実行できます。
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - src/pages/design.astro
+      - src/styles/design.css
+      - src/scripts/design.ts
+      - public/assets/design/**
+      - .github/workflows/deploy-design.yml
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy-design:
+    runs-on: ubuntu-latest
+    env:
+      SITE: https://nekoyashiki.life
+      REMOTE: nekoyashiki.life/public_html
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+
+      # すでに WordPress 側に /design/ のページがあるときは、上書きしないよう止める
+      - name: 公開先の /design/ を確認
+        run: |
+          code=$(curl -s -o /tmp/before.html -w '%{http_code}' "$SITE/design/" || true)
+          echo "現在の /design/: HTTP $code"
+          if [ "$code" = "200" ] && ! grep -q 'nekoyashiki design.' /tmp/before.html; then
+            echo "::error::/design/ に別のページがあります。上書きしないよう中止しました。"
+            exit 1
+          fi
+
+      - name: 送るファイルをまとめる
+        run: |
+          mkdir -p upload/_astro upload/assets
+          cp -r dist/design upload/design
+          printf 'DirectoryIndex index.html\n' > upload/design/.htaccess
+          cp dist/_astro/design.* upload/_astro/
+          cp -r dist/assets/design dist/assets/cats upload/assets/
+          find upload -type f | sort
+
+      - name: エックスサーバーに送る（削除はしない）
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          sudo apt-get install -y -qq lftp >/dev/null
+          lftp -u "$FTP_USERNAME","$FTP_PASSWORD" "$FTP_SERVER" -e "
+            set ftp:ssl-force true; set ftp:ssl-protect-data true; set net:max-retries 3;
+            mirror -R --verbose --no-perms upload/ $REMOTE/;
+            bye"
+
+      - name: 公開後の表示を確認
+        run: |
+          sleep 5
+          for p in design/ assets/design/eyecatch.jpg $(cd upload && ls _astro/*); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$SITE/$p")
+            echo "$code $SITE/$p"
+            [ "$code" = "200" ] || exit 1
+          done
+          curl -s "$SITE/design/" | grep -q 'nekoyashiki design.' && echo "/design/ を確認しました"
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$SITE/")
+          echo "トップページ: HTTP $code"

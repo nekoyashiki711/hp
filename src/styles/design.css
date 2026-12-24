@@ -1,0 +1,328 @@
+/* デザインのページ（/design/）専用のスタイル。ほかのページには読み込まれません。 */
+:root {
+  --dz-ink: #312d2b;
+  --dz-gray: #8b8b8b;
+  --dz-line: rgba(49, 45, 43, 0.3);
+  --dz-ease-out: cubic-bezier(0.165, 0.84, 0.44, 1);
+  --dz-ease-io: cubic-bezier(0.77, 0, 0.175, 1);
+  --dz-side: clamp(20px, 5.8565vw, 84px);
+  --dz-heading: clamp(2.2rem, 0.21vw + 2.91rem, 3.2rem);
+}
+html.dz-html { font-size: 62.5%; -webkit-text-size-adjust: 100%; }
+.dz {
+  margin: 0;
+  background: #fff;
+  color: var(--dz-ink);
+  font-family: 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
+  font-weight: 400;
+  font-size: 1.4rem;
+  letter-spacing: 0.1em;
+  line-height: 2;
+  font-feature-settings: 'palt';
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+.dz *, .dz *::before, .dz *::after { box-sizing: border-box; }
+.dz a { color: inherit; text-decoration: none; }
+.dz img { max-width: 100%; height: auto; display: block; }
+.dz ul { list-style: none; margin: 0; padding: 0; }
+.dz p, .dz h1, .dz h2 { margin: 0; }
+.dz button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.dz :focus-visible { outline: 1px dashed var(--dz-ink); outline-offset: 4px; }
+.u-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.u-ib { display: inline-block; }
+.dz-main { position: relative; z-index: 1; }
+.dz-container { padding-left: clamp(24px, 7.6vw, 110px); padding-right: clamp(24px, 7.6vw, 110px); max-width: 1440px; margin: 0 auto; }
+
+/* 文字 */
+.dz-heading { font-size: var(--dz-heading); font-weight: 300; line-height: 1.625; letter-spacing: 0.1em; margin-left: -0.05em; }
+.dz-heading--sm { font-size: clamp(1.8rem, 0.4vw + 1.6rem, 2.4rem); }
+.dz-text { font-size: clamp(1.3rem, 0.105vw + 1.4565rem, 1.6rem); line-height: 2.25; color: #555; }
+.dz-text p + p { margin-top: 0.4em; }
+.dz-labels { display: flex; flex-wrap: wrap; gap: 0 1.2em; font-size: 1.1rem; color: var(--dz-gray); }
+
+/* ───── 読み込み中 ───── */
+.dz-loading {
+  position: fixed; inset: 0; z-index: 7750; background: #fff;
+  display: flex; align-items: center; justify-content: center;
+  transition: opacity 3.2s var(--dz-ease-out), visibility 3.2s;
+}
+.dz-loading.-hide { opacity: 0; visibility: hidden; pointer-events: none; }
+.dz-loading__circle { position: relative; width: clamp(150px, 6.3vw + 134px, 220px); aspect-ratio: 1; display: flex; align-items: center; justify-content: center; }
+.dz-loading__circle svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.dz-loading__circle circle { fill: none; stroke: #aaa; stroke-width: 0.5; stroke-dasharray: 311; stroke-dashoffset: 311; animation: dz-draw 1.6s var(--dz-ease-io) forwards; }
+.dz-loading.-hide svg { animation: dz-large 2.4s cubic-bezier(0.215, 0.61, 0.355, 1) forwards; }
+.dz-loading__inner { display: flex; flex-direction: column; align-items: center; opacity: 0; animation: dz-fade 0.8s 0.3s forwards; transition: opacity 1.6s; }
+.dz-loading__inner img { width: 56px; height: auto; }
+.dz-loading__inner span { font-family: Jost, sans-serif; font-size: 1.1rem; color: var(--dz-gray); margin-top: 6px; letter-spacing: 0.1em; }
+.dz-loading.-hide .dz-loading__inner { opacity: 0; }
+@keyframes dz-draw { to { stroke-dashoffset: 0; } }
+@keyframes dz-large { from { transform: rotate(-90deg) scale(1); opacity: 1; } to { transform: rotate(-90deg) scale(2); opacity: 0; } }
+@keyframes dz-fade { to { opacity: 1; } }
+
+/* ───── 木漏れ日 ───── */
+/* 高さは 100lvh（アドレスバーの伸び縮みで変わらない）。ぼかしはキャンバス内で描くので filter は使わない */
+.dz-sunlight { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; pointer-events: none; z-index: 0; opacity: 0; transition: opacity 3s; transform: translateZ(0); }
+.dz-sunlight.is-on { opacity: 0.5; }
+
+/* ───── 右上のメニュー ───── */
+.dz-header { position: fixed; top: 0; right: 0; z-index: 7000; }
+.dz-header__layer { position: fixed; inset: 0; visibility: hidden; }
+.dz-header.is-open .dz-header__layer { visibility: visible; }
+.dz-header__button {
+  position: relative; z-index: 2; min-width: 250px; height: clamp(80px, 4.2vw + 57.6px, 115px);
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; font-size: 1.2rem;
+  transition: transform 0.4s cubic-bezier(0.645, 0.045, 0.355, 1);
+}
+.dz-header.is-open .dz-header__button { transform: translateY(10px); transition-timing-function: var(--dz-ease-out); }
+.dz-header__icon { position: relative; display: block; width: 40px; height: 40px; margin: -10px auto; }
+.dz-header__icon svg { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 0.2s 0.3s; }
+.dz-header__icon::before, .dz-header__icon::after { content: ''; position: absolute; width: 0; border-bottom: 1px solid; transition: width 0.4s; }
+.dz-header__icon::before { top: 80%; right: 20%; transform: rotate(45deg); transform-origin: right center; }
+.dz-header__icon::after { top: 20%; right: 20%; transform: rotate(-45deg); transform-origin: right center; transition-delay: 0.1s; }
+.dz-header.is-open .dz-header__icon svg { opacity: 0; transition: opacity 0.2s; }
+.dz-header.is-open .dz-header__icon::before { width: 84.85%; top: 20%; left: 20%; right: auto; transform: rotate(45deg); transform-origin: left center; transition-delay: 0.1s; }
+.dz-header.is-open .dz-header__icon::after { width: 84.85%; top: 80%; left: 20%; right: auto; transform: rotate(-45deg); transform-origin: left center; transition-delay: 0.2s; }
+.dz-header__text { display: block; margin-top: 0.25em; font-family: Jost, sans-serif; font-size: 1.1rem; color: var(--dz-gray); letter-spacing: 0.1em; }
+.dz-drawer {
+  position: absolute; top: 0; right: 0; width: 250px; padding: 150px 0 50px; background: #fff;
+  border-radius: 0 0 0 20px; box-shadow: 0 0 48px rgba(0, 0, 0, 0.12);
+  clip-path: inset(0 0 100% 0 round 0 0 0 20px); transition: clip-path 0.6s var(--dz-ease-io);
+}
+.dz-header.is-open .dz-drawer { clip-path: inset(0 -60px -60px -60px round 0 0 0 20px); }
+.dz-drawer__list { display: flex; flex-direction: column; align-items: center; gap: 0.6em; font-size: 1.3rem; }
+.dz-drawer__list li { opacity: 0; transform: translateY(10px); transition: opacity 0.4s, transform 0.4s var(--dz-ease-out); }
+.dz-header.is-open .dz-drawer__list li { opacity: 1; transform: none; }
+.dz-header.is-open .dz-drawer__list li:nth-child(n) { transition-delay: calc(0.25s + var(--i, 0) * 0.05s); }
+.dz-drawer__list a, .dz-footer__menu a { position: relative; background: linear-gradient(currentColor, currentColor) 100% 100% / 0 1px no-repeat; transition: background-size 0.4s var(--dz-ease-io); padding-bottom: 2px; }
+.dz-drawer__list a:hover, .dz-footer__menu a:hover { background-size: 100% 1px; background-position: 0 100%; }
+.dz-sns { display: flex; justify-content: center; margin-top: 30px; font-size: 1.1rem; }
+
+/* ───── 右下のロゴ ───── */
+.dz-brand, .dz-header__button { transition: opacity 0.6s, visibility 0.6s, transform 0.4s cubic-bezier(0.645, 0.045, 0.355, 1); }
+.is-footer .dz-brand, .is-footer .dz-header:not(.is-open) .dz-header__button { opacity: 0; visibility: hidden; }
+.dz-brand { position: fixed; right: clamp(20px, 2.2vw, 32px); bottom: clamp(20px, 3.2vw, 46px); z-index: 50; text-align: right; display: block; }
+.dz-brand__name { display: block; font-family: Jost, sans-serif; font-weight: 500; font-size: clamp(1.5rem, 0.3vw + 1.3rem, 1.9rem); letter-spacing: 0.06em; line-height: 1.2; color: var(--dz-ink); }
+.dz-brand__sub { display: block; margin-top: 1.1em; font-family: Jost, sans-serif; font-size: 1rem; letter-spacing: 0.12em; line-height: 1.6; color: var(--dz-gray); }
+
+/* ───── ファーストビュー ───── */
+.dz-kv { position: relative; height: 100vh; height: 100lvh; display: flex; align-items: flex-end; padding: 0 0 0 clamp(20px, 2.9vw, 42px); }
+.dz-kv__container { position: relative; display: flex; }
+.dz-kv__container::before { content: ''; display: block; border-left: 1px solid #ccc; min-height: clamp(110px, 7.35vw + 69.6px, 170px); margin-right: clamp(20px, 1.58vw + 18.5px, 40px); transform-origin: center top; transform: scaleY(0); animation: dz-bar1 2s var(--dz-ease-io) 1.2s forwards; }
+.dz-kv__container::after { content: ''; position: absolute; top: 0; left: 0; border-left: 1px solid var(--dz-ink); height: 0; animation: dz-bar2 2.4s cubic-bezier(0.645, 0.045, 0.355, 1) 1.2s infinite; }
+.dz-kv.is-first .dz-kv__container::before, .dz-kv.is-first .dz-kv__container::after { animation-delay: 3.2s; }
+@keyframes dz-bar1 { to { transform: scaleY(1); } }
+@keyframes dz-bar2 { 0% { top: 0; height: 0; } 40% { height: 25%; } 80% { top: 100%; height: 0; } 100% { top: 100%; height: 0; } }
+.dz-kv__date { display: block; font-family: Jost, sans-serif; font-weight: 300; font-size: clamp(1.8rem, 0.4vw + 1.6rem, 2.4rem); letter-spacing: 0.02em; line-height: 1.3; }
+.dz-kv__title { margin-top: 0.8em; font-size: clamp(1.1rem, 0.05vw + 1.1rem, 1.2rem); max-width: min(60vw, 520px); }
+.dz-kv__date, .dz-kv__title {
+  -webkit-mask-image: linear-gradient(0deg, transparent 50%, #000 0); mask-image: linear-gradient(0deg, transparent 50%, #000 0);
+  -webkit-mask-size: 100% 200%; mask-size: 100% 200%; -webkit-mask-position: center 100%; mask-position: center 100%;
+  transform: translateY(100%); animation: dz-kvmask 1.6s var(--dz-ease-out) forwards;
+}
+.dz-kv__date { animation-delay: 0.8s; }
+.dz-kv__title { animation-delay: 1s; }
+.dz-kv.is-first .dz-kv__date { animation-delay: 2s; }
+.dz-kv.is-first .dz-kv__title { animation-delay: 2.2s; }
+@keyframes dz-kvmask { to { transform: translateY(0); -webkit-mask-position: center 0; mask-position: center 0; } }
+/* 文字の入れ替わり */
+.roll__in { display: inline-block; overflow: hidden; position: relative; vertical-align: top; }
+.roll__in > span { display: block; }
+.roll__in > span:last-child { position: absolute; top: 100%; left: 0; color: var(--dz-gray); text-decoration: underline; text-underline-offset: 0.3em; text-decoration-thickness: 1px; }
+@media (hover: hover) {
+  a:hover .roll__in > span, a:focus-visible .roll__in > span { animation: dz-up 0.4s var(--dz-ease-io) forwards; }
+  a:hover .roll__in:nth-child(n) > span { animation-delay: calc(var(--i, 0) * 0.015s); }
+}
+@keyframes dz-up { to { transform: translateY(-100%); } }
+
+/* ───── わたしたち ───── */
+.dz-about { padding-top: clamp(100px, 10vw, 230px); }
+.dz-about__text { margin-top: clamp(30px, 3vw, 48px); }
+.dz-about .anim.-button { margin-top: clamp(30px, 3vw, 48px); }
+
+/* 丸いボタン */
+.dz-button { display: flex; align-items: center; }
+.dz-button--center { justify-content: center; }
+.dz-button a { position: relative; display: flex; align-items: center; height: 60px; padding-left: 80px; padding-right: 90px; margin-right: -90px; font-size: 1.3rem; transition: margin 0.4s var(--dz-ease-io); }
+.dz-button a::before { content: ''; position: absolute; top: 0; left: 0; width: 60px; height: 60px; border-radius: 9999px; border: 1px solid #888; transition: box-shadow 0.4s var(--dz-ease-io), width 0.4s var(--dz-ease-io), border-color 0.4s var(--dz-ease-io), background-color 0.4s var(--dz-ease-io), transform 1.6s var(--dz-ease-io), opacity 1.6s; }
+.dz-button a::after { content: ''; position: absolute; top: 30px; left: 30px; width: 5px; height: 5px; border-radius: 9999px; background: var(--dz-ink); transform: translate(-50%, -50%); }
+.dz-button .text { position: relative; transition: margin-left 0.4s var(--dz-ease-io), opacity 0.8s 1.6s; }
+.dz-button .illust { position: absolute; width: 64px; height: auto; bottom: -14px; right: 16px; opacity: 0; transform: translateX(10%); transition: opacity 0.4s, transform 0.4s var(--dz-ease-io); }
+@media (hover: hover) {
+  .dz-button a:hover, .dz-button a:focus-visible { margin-right: 0; }
+  .dz-button a:hover .text, .dz-button a:focus-visible .text { margin-left: 15px; }
+  .dz-button a:hover::before, .dz-button a:focus-visible::before { width: 100%; border-color: #fff; background: #fff; box-shadow: 0 0 48px rgba(0, 0, 0, 0.15); }
+  .dz-button a:hover .illust, .dz-button a:focus-visible .illust { opacity: 1; transform: none; transition: opacity 0.4s 0.2s, transform 0.4s var(--dz-ease-io) 0.2s; }
+}
+
+/* ───── 窓から見える写真 ───── */
+.dz-eyecatch { margin-top: clamp(120px, 9.45vw + 121px, 250px); padding: 0 var(--dz-side); }
+.dz-eyecatch__mask { position: relative; height: clamp(240px, 27.3vw + 147px, 520px); max-height: 95lvh; clip-path: inset(0 round 10px); }
+.dz-eyecatch__image { position: fixed; top: 2.5lvh; height: 95lvh; left: var(--dz-side); right: var(--dz-side); pointer-events: none; transform: translateZ(0); backface-visibility: hidden; }
+/* 窓が画面から遠い間は固定の写真を描かない（スクロール中に写真が窓の外へ一瞬はみ出すチラつき対策） */
+.dz [data-fixed-window].is-away { visibility: hidden; }
+.dz-eyecatch__image img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ───── デザインできるもの ───── */
+.dz-works { margin-top: clamp(120px, 10vw, 180px); }
+.dz-works__dummy { visibility: hidden; }
+.dz-works__container { display: flex; margin-top: 40px; }
+.dz-works__head { width: clamp(200px, 21.5vw + 111px, 405px); flex: none; padding-right: 50px; position: relative; z-index: 1; }
+.dz-works__sticky { position: sticky; top: 240px; }
+.dz-works__head__inner { position: relative; padding-right: clamp(30px, 4.2vw + 22.6px, 80px); }
+.dz-works__title { position: absolute; bottom: calc(100% + 40px); left: 0; white-space: nowrap; }
+.dz-works__pagination { position: absolute; top: 0; bottom: 0; right: 0; font-family: Jost, sans-serif; font-weight: 300; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.dz-works__pagination .bottom { position: absolute; bottom: 0; left: 0; }
+.dz-works__pagination .bar { position: absolute; top: 2.5em; bottom: 2.5em; left: 0; right: 0; display: flex; justify-content: center; }
+.dz-works__pagination .bar::before { content: ''; border-left: 1px solid var(--dz-line); height: 100%; }
+.dz-works__pagination .bar > span { position: absolute; left: 50%; margin-left: -0.5px; border-left: 1px solid var(--dz-ink); height: 0; }
+.dz-works__pagination + .dz-text { font-size: clamp(1.2rem, 0.1vw + 1.2rem, 1.3rem); line-height: 2.1; padding: 1em 0; }
+.dz-works__button { margin-top: 35px; }
+.dz-works__button--sp { display: none; }
+.dz-works__list { flex: 1; min-width: 0; max-width: 600px; display: flex; flex-direction: column; gap: clamp(50px, 5vw, 75px); }
+.dz-works__meta { margin-top: 15px; display: flex; justify-content: space-between; align-items: baseline; gap: 1em; font-size: 1.3rem; line-height: 1.75; }
+
+/* 画像のマウスオン */
+.dz-hover { overflow: hidden; border-radius: 10px; transform: translateZ(0); }
+.dz-hover img { width: 100%; aspect-ratio: 5 / 3; object-fit: cover; transition: transform 1.6s cubic-bezier(0.215, 0.61, 0.355, 1), filter 1.6s cubic-bezier(0.215, 0.61, 0.355, 1), opacity 1s 0.2s; }
+@media (hover: hover) {
+  a:hover .dz-hover img, a:focus-visible .dz-hover img { transform: scale(1.1); filter: brightness(1.1); }
+}
+
+/* ───── ギャラリー ───── */
+.dz-gallery { margin-top: clamp(120px, 10vw, 180px); position: relative; overflow: hidden; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.dz-gallery.is-down { cursor: grabbing; }
+@media (hover: hover) and (pointer: fine) { .dz-gallery { cursor: none; } }
+.dz-gallery__track { display: flex; width: max-content; padding-bottom: 40px; will-change: transform; }
+.dz-gallery__slide { width: var(--w); margin-top: var(--y); margin-right: clamp(20px, 3vw, 46px); flex: none; }
+.dz-gallery__inner { position: relative; overflow: hidden; }
+.dz-gallery__inner img { position: absolute; top: 0; left: -10%; width: 120%; height: 100%; object-fit: cover; pointer-events: none; will-change: transform; }
+
+/* マウスについてくる丸 */
+.dz-follow { position: fixed; top: 0; left: 0; z-index: 7500; width: 0; height: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.4s, visibility 0.4s; }
+.dz-follow.is-act { opacity: 1; visibility: visible; }
+.dz-follow__circle { flex: none; width: clamp(120px, 4.2vw + 102.6px, 160px); aspect-ratio: 1; border-radius: 9999px; background: var(--dz-ink); color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 48px rgba(0, 0, 0, 0.15); transform: scale(0); transition: transform 0.4s var(--dz-ease-out); }
+.dz-follow.is-act .dz-follow__circle { transform: scale(1); }
+.dz-follow.is-down .dz-follow__circle { transform: scale(0.75); }
+.dz-follow__drag { display: flex; align-items: center; gap: 0.6em; font-family: Jost, sans-serif; font-size: 1.2rem; letter-spacing: 0.1em; }
+.dz-follow__drag svg { width: 1.6em; height: 1.6em; }
+
+/* ───── メニュー ───── */
+.dz-menu { margin-top: clamp(120px, 2.36vw + 170px, 202px); }
+.dz-menu__list { display: flex; flex-direction: column; gap: clamp(50px, 1.58vw + 53.5px, 75px); align-items: flex-start; }
+.dz-menu__list li { display: flex; }
+.dz-menu__list a { position: relative; display: block; min-width: clamp(220px, 20vw, 300px); padding-bottom: 1.5em; padding-right: 3em; overflow: hidden; }
+.dz-menu__list a::before { content: ''; position: absolute; right: 0; bottom: 0; width: 100%; border-bottom: 1px solid var(--dz-line); transform-origin: right center; transform: scaleX(0); transition: transform 0.8s 0.4s; }
+.dz-menu__list a::after { content: ''; position: absolute; bottom: 0; left: 100%; width: 1em; border-bottom: 1px solid var(--dz-ink); transform: scaleX(10); transform-origin: left center; transition: left 0.8s 0.8s, width 0.4s, transform 0.8s 0.8s; }
+.dz-menu__list .anim.is-act a::before, .anim.-menu.is-act a::before { transform: scaleX(1); }
+.anim.-menu.is-act a::after { left: 0; transform: scaleX(1); }
+.dz-menu__list .title { display: block; white-space: nowrap; transition: transform 0.4s var(--dz-ease-io); }
+.dz-menu__list .sub { display: block; position: absolute; left: 0; bottom: 0.4em; font-size: 1.2rem; color: var(--dz-gray); }
+.dz-menu__list .sub .ani { display: inline-flex; overflow: hidden; }
+.dz-menu__list .sub .ani > span { display: inline-flex; transform: translateY(100%); transition: transform 0.4s var(--dz-ease-io); }
+.dz-menu__list .illust { position: absolute; width: 64px; height: auto; right: 0; bottom: 0.2em; opacity: 0; visibility: hidden; transform: translateX(50%); transition: transform 0s 0.4s, opacity 0.2s, visibility 0.2s; }
+@media (hover: hover) {
+  .dz-menu__list .title { transform: translateY(25%); }
+  .dz-menu__list a:hover .title, .dz-menu__list a:focus-visible .title { transform: translateY(-0.4em); }
+  .dz-menu__list a:hover .sub .ani > span, .dz-menu__list a:focus-visible .sub .ani > span { transform: none; }
+  .dz-menu__list a:hover::after, .dz-menu__list a:focus-visible::after { width: 100%; }
+  .dz-menu__list a:hover .illust, .dz-menu__list a:focus-visible .illust { opacity: 1; visibility: visible; transform: none; transition: transform 0.4s var(--dz-ease-out) 0.4s, opacity 0.4s 0.4s, visibility 0.4s 0.4s; }
+}
+@media (hover: none) { .dz-menu__list .sub { position: static; margin-top: 0.4em; } .dz-menu__list .sub .ani > span { transform: none; } }
+
+/* ───── お知らせ ───── */
+.dz-news { margin-top: clamp(120px, 10vw, 240px); }
+.dz-news__list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 30px; max-width: 760px; margin-top: 40px; }
+.dz-news__list .dz-hover img { aspect-ratio: 16 / 9; }
+.dz-news__title { margin-top: 18px; font-size: 1.4rem; line-height: 2; }
+.dz-news__meta { margin-top: 0.6em; display: flex; gap: 1.2em; font-size: 1.1rem; color: var(--dz-gray); }
+.dz-news__meta time { font-family: Jost, sans-serif; font-weight: 300; color: var(--dz-ink); }
+.dz-news .anim.-button { margin-top: 50px; max-width: 760px; }
+
+/* ───── ご相談 ───── */
+.dz-cta { position: relative; margin-top: clamp(115px, 9.98vw + 124px, 260px); }
+.dz-cta__bg { position: absolute; inset: 0; background: rgba(49, 45, 43, 0.08); }
+.dz-cta__container { position: relative; padding-top: clamp(140px, 3.15vw + 137px, 180px); padding-bottom: clamp(140px, 3.15vw + 137px, 180px); }
+.dz-cta__body { position: relative; max-width: 760px; }
+.dz-cta .dz-text { margin-top: 30px; font-size: 1.3rem; }
+.dz-cta__button { margin-top: 40px; }
+.dz-cta__image { position: absolute; width: clamp(140px, 15.76vw - 15px, 200px); }
+.dz-cta__image img { width: 100%; border-radius: 6px; }
+.dz-cta__image.-left { top: 110px; right: clamp(10px, 19.4vw - 80px, 185px); }
+.dz-cta__image.-right { top: max(-8.4vw + 34.8px, -80px); right: -65px; }
+
+/* ───── フッター ───── */
+/* 窓の切り抜きは clip-path ではなく mask-image で（固定の背景が Safari でチラつきにくい） */
+.dz-footer { position: relative; z-index: 1; height: 100vh; height: 100lvh; -webkit-mask-image: linear-gradient(#000, #000); mask-image: linear-gradient(#000, #000); }
+.dz-footer__bg { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; pointer-events: none; transform: translateZ(0); backface-visibility: hidden; }
+.dz-footer__bg img { width: 100%; height: 100%; object-fit: cover; object-position: center bottom; }
+.dz-footer__container { position: relative; padding: clamp(60px, 5vw, 80px) clamp(20px, 2.9vw, 42px); }
+.dz-footer__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 30px; }
+.dz-footer__menu { display: flex; flex-wrap: wrap; gap: 0.6em 1.8em; font-size: 1.2rem; }
+.dz-footer__logo { text-align: right; }
+.dz-footer__info { margin-top: 30px; font-size: 1.1rem; line-height: 2; }
+
+/* ───── スクロールで現れる動き ───── */
+.js .anim.-split .split { display: inline-flex; overflow: hidden; }
+.js .anim.-split .split > span { display: inline-flex; transform: translateY(100%); transition: transform 1.6s var(--dz-ease-out); }
+.js .anim.-split.is-act .split > span { transform: none; }
+.js .anim.-mask .mask, .js .anim.-mask2 .mask2 {
+  -webkit-mask-image: linear-gradient(-25deg, transparent 41.7%, rgba(0, 0, 0, 0.5) 50%, #000 58.3%);
+  mask-image: linear-gradient(-25deg, transparent 41.7%, rgba(0, 0, 0, 0.5) 50%, #000 58.3%);
+  -webkit-mask-size: 100% 300%; mask-size: 100% 300%;
+  -webkit-mask-position: center 100%; mask-position: center 100%;
+  transition: -webkit-mask-position 1.4s linear, mask-position 1.4s linear;
+}
+.js .anim.-mask.is-act .mask, .js .anim.-mask2.is-act .mask2 { -webkit-mask-position: center 0; mask-position: center 0; }
+.js .anim.-bright .bright { opacity: 0; filter: blur(1em) brightness(1.85); transition: opacity 1s 0.2s, filter 1s 0.4s, transform 1.6s cubic-bezier(0.215, 0.61, 0.355, 1); }
+.js .anim.-bright.is-act .bright { opacity: 1; filter: blur(0) brightness(1); }
+.js .anim.-opacity .opacity { opacity: 0; transition: opacity 1s 0.4s; }
+.js .anim.-opacity.is-act .opacity { opacity: 1; }
+.js .anim.-button .dz-button a::before { transform: scale(2); opacity: 0; transition: box-shadow 0.4s var(--dz-ease-io), width 0.4s var(--dz-ease-io), border-color 0.4s var(--dz-ease-io), background-color 0.4s var(--dz-ease-io), transform 1.2s var(--dz-ease-io) 0.2s, opacity 1.2s 0.2s; }
+.js .anim.-button .dz-button a::after { opacity: 0; transition: opacity 1.2s 0.6s; }
+.js .anim.-button .dz-button .text { opacity: 0; transition: margin-left 0.4s var(--dz-ease-io), opacity 0.8s 1s; }
+.js .anim.-button.is-act .dz-button a::before { transform: none; opacity: 1; }
+.js .anim.-button.is-act .dz-button a::after, .js .anim.-button.is-act .dz-button .text { opacity: 1; }
+@media (hover: hover) { .js .anim.-bright.is-act a:hover .bright { filter: brightness(1.1); } }
+
+/* ───── タブレット・スマホ ───── */
+@media (max-width: 1299px) {
+  .dz-header__button { min-width: 100px; }
+  .dz-eyecatch { padding: 0; }
+  .dz-eyecatch__mask { clip-path: inset(0); }
+  .dz-eyecatch__image { left: 0; right: 0; }
+  .dz-works__dummy { display: none; }
+  .dz-works__container { display: block; margin-top: 0; }
+  .dz-works__head { width: auto; padding-right: 0; }
+  .dz-works__sticky { position: static; }
+  .dz-works__head__inner { padding-right: 0; max-width: 560px; }
+  .dz-works__title { position: static; white-space: normal; margin-bottom: 40px; }
+  .dz-works__pagination { display: none; }
+  .dz-works__button { display: none; }
+  .dz-works__button--sp { display: block; margin-top: 50px; }
+  .dz-works__list { margin-top: 50px; max-width: none; display: grid; grid-template-columns: repeat(2, 1fr); gap: 50px 30px; }
+  .dz-cta__image { display: none; }
+}
+@media (max-width: 767px) {
+  .dz-header { left: 0; right: auto; }
+  .dz-header__button { min-width: 80px; height: 80px; }
+  .dz-drawer { left: 0; right: auto; border-radius: 0 0 20px 0; width: min(80vw, 300px); padding-top: 140px; }
+  .dz-header.is-open .dz-drawer { clip-path: inset(0 -60px -60px -60px round 0 0 20px 0); }
+  .dz-brand { top: 20px; bottom: auto; right: 20px; }
+  .dz-brand__sub { margin-top: 0.8em; }
+  .dz-works__list { grid-template-columns: 1fr; }
+  .dz-works__meta { flex-direction: column; gap: 0.4em; }
+  .dz-eyecatch__mask { height: min(140vw, 680px); max-height: 97.5lvh; }
+  .dz-eyecatch__image { top: 1.25lvh; height: 97.5lvh; }
+  .dz-news__list { grid-template-columns: 1fr; gap: 50px; }
+  .dz-news .dz-button--center { justify-content: flex-start; }
+  .dz-about__text p { display: inline; }
+  .dz-footer__head { flex-direction: column-reverse; }
+  .dz-footer__logo { text-align: left; }
+  .dz-footer__menu { flex-direction: column; }
+  .dz-gallery__slide { width: calc(var(--w) * 0.66); margin-top: calc(var(--y) * 0.66); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dz *, .dz *::before, .dz *::after { animation-duration: 0.01s !important; animation-delay: 0s !important; transition-duration: 0.01s !important; transition-delay: 0s !important; }
+}

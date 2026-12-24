@@ -1,0 +1,31 @@
+---
+// コラムのページ上部（公開中のサイトの下層ページと同じ形：パンくず・英字の見出し・タイトル・猫）
+interface Props {
+  crumbs: { name: string; href: string }[];
+  eyebrow: string;
+  title: string;
+  lead?: string;
+  /** 右側の猫のポーズ（walk / sit / loaf / curl / peek / back / stretch） */
+  pose?: string;
+}
+const { crumbs, eyebrow, title, lead, pose = 'sit' } = Astro.props;
+---
+<section class="sub-hero nk-fv" data-house="off">
+  <div class="container">
+    <nav class="crumb" aria-label="パンくずリスト">
+      <a href="/">トップ</a>
+      {crumbs.map((c, i) => (
+        <>
+          <span aria-hidden="true">/</span>
+          {i === crumbs.length - 1 ? <span aria-current="page">{c.name}</span> : <a href={c.href}>{c.name}</a>}
+        </>
+      ))}
+    </nav>
+    <div class="sub-hero__grid sub-hero__text sub-hero__text--narrow">
+      <p class="eyebrow" lang="en">{eyebrow}</p>
+      <h1 class="sub-hero__title">{title}</h1>
+      {lead && <p class="sub-hero__lead">{lead}</p>}
+    </div>
+    <div class="nk-fvicon" aria-hidden="true"><img class="cat__img" data-pose={pose} alt="" /></div>
+  </div>
+</section>

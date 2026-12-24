@@ -1,0 +1,86 @@
+---
+// コラムの一覧ページ共通（すべて／カテゴリ）。見た目は公開中のサイトに合わせています（src/layouts/LiveShell.astro）
+import LiveShell from '../layouts/LiveShell.astro';
+import ColumnHero from './ColumnHero.astro';
+import PostList from './PostList.astro';
+import { CATEGORIES, categoryPath } from '../config/blog';
+import { PATHS, SITE } from '../config/site';
+import { imageOf, type Post } from '../lib/blog';
+
+interface Props {
+  title: string;
+  description: string;
+  heading: string;
+  eyebrow: string;
+  lead: string;
+  posts: Post[];
+  /** カテゴリページのときのカテゴリ名 */
+  category?: string;
+  pose?: string;
+}
+const { title, description, heading, eyebrow, lead, posts, category, pose } = Astro.props;
+const tabs = [{ name: 'すべて', en: 'ALL', href: PATHS.blog, current: !category }, ...CATEGORIES.map((c) => ({ name: c.name, en: c.en, href: categoryPath(c.name), current: c.name === category }))];
+const crumbs = [{ name: 'コラム', href: PATHS.blog }, ...(category ? [{ name: category, href: categoryPath(category) }] : [])];
+const url = new URL(Astro.url.pathname, SITE.url).href;
+const ld = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [{ name: 'トップ', href: '/' }, ...crumbs].map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: new URL(c.href, SITE.url).href })),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': category ? 'CollectionPage' : 'Blog',
+    name: category ? `${category}｜nekoyashiki コラム` : 'nekoyashiki コラム',
+    description,
+    url,
+    inLanguage: 'ja',
+    publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url + '/', logo: { '@type': 'ImageObject', url: new URL('/blog/icon-512.png', SITE.url).href } },
+    ...(category
+      ? { mainEntity: { '@type': 'ItemList', itemListElement: posts.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: new URL(`/blog/${p.id}/`, SITE.url).href, name: p.data.title })) } }
+      : { blogPost: posts.map((p) => ({ '@type': 'BlogPosting', headline: p.data.title, url: new URL(`/blog/${p.id}/`, SITE.url).href, datePublished: p.data.date.toISOString().slice(0, 10), image: new URL(imageOf(p), SITE.url).href })) }),
+  },
+];
+---
+<LiveShell title={title} description={description} noindex={posts.length === 0}>
+  <script type="application/ld+json" set:html={JSON.stringify(ld)} slot="head" />
+  <ColumnHero crumbs={crumbs} eyebrow={eyebrow} title={heading} lead={lead} pose={pose} />
+
+  <section class="section section--light">
+    <div class="container">
+      <nav class="col-filter" aria-label="カテゴリ">
+        <ul class="col-tabs">
+          {tabs.map((t) => (
+            <li><a href={t.href} class:list={['col-tabs__a', { 'is-current': t.current }]} aria-current={t.current ? 'page' : undefined}>{t.name}<small lang="en">{t.en}</small></a></li>
+          ))}
+        </ul>
+      </nav>
+      {posts.length === 0 ? (
+        <p class="soon">このカテゴリの記事を準備しています。<a href={PATHS.blog}>すべての記事</a>もご覧ください。</p>
+      ) : (
+        <>
+          <p class="col-count"><b>{posts.length}</b>本の記事</p>
+          <PostList posts={posts} eager={3} />
+        </>
+      )}
+    </div>
+  </section>
+
+  {!category && (
+    <section class="section">
+      <div class="container">
+        <p class="eyebrow" lang="en">CATEGORY</p>
+        <h2 class="h2">カテゴリから読む</h2>
+        <ul class="col-series">
+          {CATEGORIES.map((c) => (
+            <li><a href={categoryPath(c.name)} class="col-series__a entry-card">
+              <span class="col-series__en" lang="en">{c.en}</span>
+              <span class="col-series__name">{c.name}</span>
+              <span class="col-series__lead">{c.lead}</span>
+            </a></li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )}
+</LiveShell>

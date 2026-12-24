@@ -1,0 +1,333 @@
+---
+// デザインのページ（/design/）。ほかのページとは別のデザインで、共通のヘッダー・フッターは使いません。
+// 画像は public/assets/design/ の仮画像です。同じファイル名の写真で上書きすると差し替わります
+// （仮画像の作り直しは node scripts/make-design-placeholders.cjs）。
+import { SITE, PATHS, LINKS } from '../config/site';
+import { getPosts, fmtDate } from '../lib/blog';
+import '../styles/design.css';
+
+const title = 'デザイン｜nekoyashiki（名刺・チラシ・Webサイト・看板のデザイン｜宮城県仙台市）';
+const description =
+  '宮城県仙台市の nekoyashiki（ねこやしき）のデザイン。名刺・ロゴ、チラシ・ポスター、Webサイト、事業資料、看板まで、伝えたいことがまっすぐ届くかたちをご一緒につくります。ご契約までのご相談は無料です。';
+const canonical = new URL('/design/', SITE.url).href;
+const FONT_CSS =
+  'https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&family=Zen+Kaku+Gothic+New:wght@300;400;500&display=swap';
+
+const posts = (await getPosts()).slice(0, 2);
+const latest = posts[0];
+
+// 文字を1字ずつ包む（見出しが下からせり上がる動きに使う）
+const split = (text: string) =>
+  text
+    .split('\n')
+    .map((line) =>
+      `<span class="u-ib">${[...line].map((ch) => `<span class="split"><span>${ch}</span></span>`).join('')}</span>`,
+    )
+    .join('<br />');
+// 文字を1字ずつ二重にする（リンクにマウスを乗せると文字が入れ替わる動きに使う）
+const roll = (text: string) =>
+  [...text]
+    .map((ch) => `<span class="roll__in"><span>${ch}</span><span>${ch}</span></span>`)
+    .join('');
+
+const nav = [
+  { href: PATHS.home, label: 'トップ' },
+  { href: PATHS.services, label: 'できること' },
+  { href: PATHS.works, label: '実績' },
+  { href: PATHS.about, label: 'わたしたち' },
+  { href: PATHS.blog, label: 'コラム' },
+  { href: PATHS.contact, label: 'お問い合わせ' },
+];
+
+const works = [
+  { img: 'work-01', title: '名刺・ロゴ', tags: ['名刺', 'ロゴ'], href: `${PATHS.services}#design` },
+  { img: 'work-02', title: 'チラシ・ポスター', tags: ['チラシ', 'ポスター'], href: `${PATHS.services}#design` },
+  { img: 'work-03', title: 'Webサイト', tags: ['新規制作', 'リニューアル', '採用ページ'], href: `${PATHS.services}#web` },
+  { img: 'work-04', title: '事業資料', tags: ['事業資料'], href: `${PATHS.services}#design` },
+  { img: 'work-05', title: '看板・車両', tags: ['看板', '車両広告'], href: `${PATHS.services}#design` },
+];
+
+// ギャラリー：幅（px）、縦横比（高さ/幅）、上からのずれ（px）
+const gallery = [
+  { img: 'gallery-01', w: 270, r: 1.1667, y: 40 },
+  { img: 'gallery-02', w: 180, r: 0.665, y: 0 },
+  { img: 'gallery-03', w: 300, r: 0.7, y: 170 },
+  { img: 'gallery-04', w: 180, r: 1.4444, y: 30 },
+  { img: 'gallery-05', w: 270, r: 1.148, y: 180 },
+  { img: 'gallery-06', w: 240, r: 0.75, y: 10 },
+  { img: 'gallery-07', w: 180, r: 1.25, y: 150 },
+  { img: 'gallery-08', w: 300, r: 0.6667, y: 50 },
+];
+
+const menu = [
+  { href: PATHS.services, title: 'できること', text: 'デザインのほか、HP制作やDX化も', cat: 'cat-sit' },
+  { href: `${PATHS.services}#price`, title: '料金のめやす', text: 'ご予算に合わせてお見積もりします', cat: 'cat-loaf' },
+  { href: PATHS.about, title: 'わたしたちのこと', text: 'nekoyashiki という名前のこと', cat: 'cat-curl' },
+];
+---
+<!doctype html>
+<html lang="ja" class="dz-html">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1" />
+    <script is:inline>document.documentElement.classList.add('js')</script>
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta name="theme-color" content="#FFFFFF" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="nekoyashiki" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL('/og.png', SITE.url).href} />
+    <meta property="og:locale" content="ja_JP" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href={FONT_CSS} />
+    <link rel="preload" as="image" href="/assets/design/eyecatch.jpg" />
+  </head>
+  <body class="dz">
+    <!-- 読み込み中 -->
+    <div class="dz-loading" data-loading aria-hidden="true">
+      <div class="dz-loading__circle">
+        <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="49.5" /></svg>
+        <div class="dz-loading__inner">
+          <img src="/assets/cats/cat-walk.svg" alt="" width="64" height="44" />
+          <span>Loading</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 木漏れ日（画面全体にうっすら） -->
+    <canvas class="dz-sunlight" data-sunlight aria-hidden="true"></canvas>
+
+    <!-- メニュー -->
+    <header class="dz-header" data-header>
+      <span class="dz-header__layer" data-menu-close></span>
+      <div class="dz-drawer" id="dz-drawer">
+        <ul class="dz-drawer__list">
+          {nav.map((n) => <li><a href={n.href}><span>{n.label}</span></a></li>)}
+        </ul>
+        {LINKS.instagram && (
+          <ul class="dz-sns"><li><a href={LINKS.instagram} target="_blank" rel="noopener">Instagram</a></li></ul>
+        )}
+      </div>
+      <button type="button" class="dz-header__button" aria-expanded="false" aria-controls="dz-drawer" aria-label="メニューを開く" data-menu-toggle>
+        <span class="dz-header__icon" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M12.2 14.6Q20 10 27.8 14.6L30.9 12L31.4 17.6C33 20.4 33.8 23.8 33.8 27.6C33.8 34.2 27.8 38.2 20 38.2C12.2 38.2 6.2 34.2 6.2 27.6C6.2 23.8 7 20.4 8.6 17.6L9.1 12Z" transform="translate(0 -6)" />
+            <path d="M15 24.5h2.5M22.5 24.5h2.5" transform="translate(0 -6)" />
+          </svg>
+        </span>
+        <span class="dz-header__text">menu</span>
+      </button>
+    </header>
+
+    <!-- 右下のロゴ -->
+    <a href={PATHS.home} class="dz-brand" aria-label="nekoyashiki トップへ">
+      <span class="dz-brand__name">nekoyashiki design.</span>
+      <span class="dz-brand__sub">Graphic &amp; Web<br />Sendai, Miyagi</span>
+    </a>
+
+    <main class="dz-main">
+      <!-- ファーストビュー -->
+      <section class="dz-kv is-first" data-kv>
+        <div class="dz-kv__container">
+          {latest ? (
+            <a href={`/blog/${latest.id}/`}>
+              <time class="dz-kv__date" datetime={latest.data.date.toISOString().slice(0, 10)}>{fmtDate(latest.data.date)}</time>
+              <p class="dz-kv__title roll" set:html={roll(`${latest.data.category}｜${latest.data.title}`)} />
+            </a>
+          ) : (
+            <a href={PATHS.blog}>
+              <span class="dz-kv__date">Column</span>
+              <p class="dz-kv__title roll" set:html={roll('コラム')} />
+            </a>
+          )}
+        </div>
+        <h1 class="u-sr">nekoyashiki のデザイン</h1>
+      </section>
+
+      <!-- わたしたちのデザイン -->
+      <section class="dz-about dz-container">
+        <div class="anim -split">
+          <h2 class="dz-heading" set:html={split('ちいさな声に、\nかたちを。')} />
+        </div>
+        <div class="anim -mask">
+          <div class="dz-text dz-about__text mask">
+            <p>nekoyashiki（ねこやしき）は、宮城県仙台市でデザインとWeb制作を手がけています。</p>
+            <p>大切にしているのは、お客さまの「伝えたい」を、まっすぐ届くかたちにすること。</p>
+            <p>名刺1枚から、チラシ、看板、Webサイトまで。</p>
+            <p>保護猫と暮らす毎日のように、相手の様子をよく見て、無理なく、ちょうどいいものを。</p>
+            <p>手に取る人の暮らしに、そっとなじむデザインをつくります。</p>
+          </div>
+        </div>
+        <div class="anim -button">
+          <div class="dz-button"><a href={PATHS.about}><span class="text">わたしたちのこと</span><img class="illust" src="/assets/cats/cat-peek.svg" alt="" width="64" height="32" /></a></div>
+        </div>
+      </section>
+
+      <!-- 窓の向こうに写真が固定される -->
+      <section class="dz-eyecatch" aria-label="保護猫の写真">
+        <div class="dz-eyecatch__mask">
+          <div class="dz-eyecatch__image" data-fixed-window>
+            <img src="/assets/design/eyecatch.jpg" alt="（仮画像）陽だまりでくつろぐ保護猫" width="2400" height="1100" />
+          </div>
+        </div>
+      </section>
+
+      <!-- デザインできるもの -->
+      <section class="dz-works dz-container" data-works>
+        <div class="anim -split dz-works__dummy">
+          <h2 class="dz-heading" aria-hidden="true" set:html={split('デザインできるもの')} />
+        </div>
+        <div class="dz-works__container">
+          <div class="dz-works__head">
+            <div class="dz-works__sticky">
+              <div class="dz-works__head__inner">
+                <div class="dz-works__title anim -split">
+                  <h2 class="dz-heading" set:html={split('デザインできるもの')} />
+                </div>
+                <div class="anim -mask">
+                  <div class="dz-works__pagination mask" aria-hidden="true">
+                    <span class="top">01</span><span class="bar"><span data-works-bar></span></span><span class="bottom">{String(works.length).padStart(2, '0')}</span>
+                  </div>
+                  <p class="dz-text mask">名刺やチラシ、Webサイト、看板など、nekoyashiki がお手伝いできるデザインの一部をご紹介します。</p>
+                </div>
+                <div class="anim -button dz-works__button">
+                  <div class="dz-button"><a href={PATHS.services}><span class="text">できること・料金</span><img class="illust" src="/assets/cats/cat-sit.svg" alt="" width="64" height="64" /></a></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <ul class="dz-works__list" data-works-list>
+            {works.map((w) => (
+              <li class="anim -mask -bright -opacity">
+                <a href={w.href} class="mask">
+                  <div class="dz-hover"><img class="bright" src={`/assets/design/${w.img}.jpg`} alt={`（仮画像）${w.title}のイメージ`} width="1200" height="720" loading="lazy" /></div>
+                  <div class="dz-works__meta opacity">
+                    <p>{w.title}</p>
+                    <p class="dz-labels">{w.tags.map((t) => <span>#{t}</span>)}</p>
+                  </div>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div class="anim -button dz-works__button--sp">
+          <div class="dz-button"><a href={PATHS.services}><span class="text">できること・料金</span><img class="illust" src="/assets/cats/cat-sit.svg" alt="" width="64" height="64" /></a></div>
+        </div>
+      </section>
+
+      <!-- ギャラリー（自動で流れる・ドラッグで動かせる） -->
+      <section class="dz-gallery anim -mask2" aria-label="保護猫の写真ギャラリー" data-gallery>
+        <div class="dz-gallery__track mask2" data-gallery-track>
+          {gallery.map((g) => (
+            <div class="dz-gallery__slide" style={`--w:${g.w}px;--y:${g.y}px`}>
+              <div class="dz-gallery__inner" style={`padding-top:${(g.r * 100).toFixed(2)}%`}>
+                <img src={`/assets/design/${g.img}.jpg`} alt="" loading="lazy" draggable="false" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+      <div class="dz-follow" data-follow aria-hidden="true">
+        <div class="dz-follow__circle">
+          <span class="dz-follow__drag">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6" /></svg>
+            <span>drag</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6" /></svg>
+          </span>
+        </div>
+      </div>
+
+      <!-- メニュー -->
+      <section class="dz-menu dz-container">
+        <ul class="dz-menu__list">
+          {menu.map((m) => (
+            <li class="anim -menu">
+              <a href={m.href}>
+                <span class="title"><span class="anim -split"><span class="dz-heading dz-heading--sm" set:html={split(m.title)} /></span></span>
+                <span class="sub"><span class="ani"><span>{m.text}</span></span></span>
+                <img class="illust" src={`/assets/cats/${m.cat}.svg`} alt="" width="80" height="80" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <!-- お知らせ（コラムの新着） -->
+      {posts.length > 0 && (
+        <section class="dz-news dz-container">
+          <div class="anim -split">
+            <h2 class="dz-heading" set:html={split('nekoyashiki\nからのお知らせ')} />
+          </div>
+          <ul class="dz-news__list">
+            {posts.map((p, i) => (
+              <li class="anim -mask -bright -opacity">
+                <a href={`/blog/${p.id}/`} class="mask">
+                  <div class="dz-hover"><img class="bright" src={`/assets/design/news-0${i + 1}.jpg`} alt="" width="960" height="600" loading="lazy" /></div>
+                  <div class="opacity">
+                    <p class="dz-news__title">{p.data.title}</p>
+                    <p class="dz-news__meta"><time datetime={p.data.date.toISOString().slice(0, 10)}>{fmtDate(p.data.date)}</time><span>{p.data.category}</span></p>
+                  </div>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <div class="anim -button">
+            <div class="dz-button dz-button--center"><a href={PATHS.blog}><span class="text">すべてのコラムを見る</span><img class="illust" src="/assets/cats/cat-walk.svg" alt="" width="64" height="44" /></a></div>
+          </div>
+        </section>
+      )}
+
+      <!-- ご相談 -->
+      <section class="dz-cta">
+        <span class="dz-cta__bg"></span>
+        <div class="dz-container dz-cta__container">
+          <div class="dz-cta__body">
+            <div class="anim -split">
+              <h2 class="dz-heading" set:html={split('デザインのご相談は\nどうぞお気軽に。')} />
+            </div>
+            <div class="anim -mask">
+              <p class="dz-text mask">名刺1枚のご相談から、Webサイトの制作まで。<br />ご契約までのご相談は、何度でも無料です。<br />こちらのお問い合わせフォームからご連絡ください。</p>
+            </div>
+            <div class="anim -button dz-cta__button">
+              <div class="dz-button"><a href={PATHS.contact}><span class="text">お問い合わせ</span><img class="illust" src="/assets/cats/cat-sit.svg" alt="" width="64" height="64" /></a></div>
+            </div>
+            <div class="dz-cta__image -left anim -mask -bright"><div class="mask"><img class="bright" src="/assets/design/cta-01.jpg" alt="" width="400" height="580" loading="lazy" /></div></div>
+            <div class="dz-cta__image -right anim -mask -bright"><div class="mask"><img class="bright" src="/assets/design/cta-02.jpg" alt="" width="400" height="500" loading="lazy" /></div></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="dz-footer">
+      <div class="dz-footer__bg" aria-hidden="true" data-fixed-window><img src="/assets/design/footer.jpg" alt="" width="2400" height="1500" decoding="async" /></div>
+      <div class="dz-footer__container">
+        <div class="dz-footer__head">
+          <ul class="dz-footer__menu">
+            {nav.map((n) => <li><a href={n.href}>{n.label}</a></li>)}
+          </ul>
+          <a href={PATHS.home} class="dz-footer__logo">
+            <span class="dz-brand__name">nekoyashiki design.</span>
+            <span class="dz-brand__sub">Graphic &amp; Web<br />Sendai, Miyagi</span>
+          </a>
+        </div>
+        <div class="dz-footer__info">
+          <p>〒{SITE.postalCode} {SITE.address}</p>
+          <p>© nekoyashiki</p>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      import '../scripts/design';
+    </script>
+  </body>
+</html>
