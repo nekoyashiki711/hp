@@ -6,4 +6,4 @@ const s = SERIES.kurashi;
 const all = await getPosts();
 const posts = all.filter((p) => seriesOf(p) === 'kurashi');
 ---
-<BlogListPage title={s.title} description={s.description} heading={s.label} eyebrow={s.en} lead={s.lead} posts={posts} series="kurashi" usedCategories={posts.map((p) => p.data.category)} />
+<BlogListPage title={s.title} description={s.description} heading={s.label} eyebrow={s.en} lead={s.lead} posts={posts} series="kurashi" usedCategories={posts.map((p) => p.data.category)} pose="curl" />

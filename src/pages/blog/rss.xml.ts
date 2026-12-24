@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { getPosts } from '../lib/blog';
+import { getPosts } from '../../lib/blog';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -16,7 +16,7 @@ export const GET: APIRoute = async ({ site }) => {
   <channel>
     <title>nekoyashiki コラム</title>
     <link>${new URL('/blog/', site).href}</link>
-    <description>宮城の業務IT化・HP・集客のヒント</description>
+    <description>しごとの話（宮城の運送・建築・事務を軽くするヒント）と、ていねいな暮らし（宮城・東北の食・旅・文化）</description>
     <language>ja</language>
 ${items}
   </channel>

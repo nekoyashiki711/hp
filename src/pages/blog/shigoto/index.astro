@@ -6,4 +6,4 @@ const s = SERIES.shigoto;
 const all = await getPosts();
 const posts = all.filter((p) => seriesOf(p) === 'shigoto');
 ---
-<BlogListPage title={s.title} description={s.description} heading={s.label} eyebrow={s.en} lead={s.lead} posts={posts} series="shigoto" usedCategories={posts.map((p) => p.data.category)} />
+<BlogListPage title={s.title} description={s.description} heading={s.label} eyebrow={s.en} lead={s.lead} posts={posts} series="shigoto" usedCategories={posts.map((p) => p.data.category)} pose="stretch" />

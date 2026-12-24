@@ -72,9 +72,18 @@ Cloudflare Pages / Netlify / Vercel の場合は、このリポジトリをつ�
 
 1. `src/content/blog/_template.md` をコピーし、ファイル名を英数字とハイフンにします（例 `dx-nippo.md` → `https://nekoyashiki.life/blog/dx-nippo/`）。
 2. 先頭の `title`・`description`・`date`・`category` を書き、本文を Markdown で書きます。
-3. 公開するときは `draft: false` にして `main` に入れると、自動で公開されます。一覧・サイトマップ・RSS（`/rss.xml`）にも自動で載ります。
+3. 公開するときは `draft: false` にして `main` に入れると、自動で公開されます（`.github/workflows/deploy-blog.yml`）。一覧・コラムのサイトマップ（`/blog/sitemap.xml`）・RSS（`/blog/rss.xml`）にも自動で載ります。
 
 `draft: true` の記事は `npm run dev` のときだけ表示され、本番には出ません。
+
+### 見た目と公開のしくみ
+
+いまの nekoyashiki.life は WordPress で、コラム（`/blog/`）だけをこのリポジトリから書き出して、同じサーバーの `blog/` フォルダに置いています（WordPress のファイルには触りません）。
+
+- 見た目は公開中の WordPress と同じです。`node scripts/sync-live-shell.mjs` が公開中のページ（実績）から共通のスタイル・猫の動き・ヘッダー・メニュー・相談の帯・フッターを取り出して `src/live/` に保存し、`src/layouts/LiveShell.astro` がそれで記事ページを包みます。コラムだけの部分（記事カード・本文の見出しなど）は `src/styles/column.css`。
+- 公開の手順では毎回この取り込みをしてからビルドするので、WordPress 側のデザインを変えたら、Actions 画面で「コラムのページだけを公開」を実行し直すだけでコラムも揃います。
+- WordPress のメニューやフッターにコラムへのリンクを足すときは、WordPress 側で `/blog/` へのリンクを追加してください（次の公開でコラム側のメニューにも反映されます）。
+- Google Search Console に `https://nekoyashiki.life/blog/sitemap.xml` を追加すると、記事が検索に載りやすくなります。
 
 ### 2つの系統とカテゴリ
 
