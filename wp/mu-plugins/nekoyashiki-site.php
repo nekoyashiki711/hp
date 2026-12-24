@@ -212,12 +212,76 @@ add_action('template_redirect', function () {
             return $html;
         }
         $html = str_replace('data-endpoint=""', 'data-endpoint="' . esc_attr(NKYS_FORM_ENDPOINT) . '"', $html);
+        // ロボット対策：ページを開いた時刻の札（署名つき）をフォームに入れる。nk-form.php が確かめる
+        $token = nkys_form_token();
+        if ($token !== '') {
+            $html = preg_replace(
+                '/(<form\b[^>]*\bdata-endpoint="[^"]+"[^>]*>)/u',
+                '$1<input type="hidden" name="_nk_t" value="' . esc_attr($token) . '">',
+                $html
+            ) ?? $html;
+        }
         // 複数選べる選択肢（チェックボックス）を、すべて送れる名前にする（例：name="ご相談の内容" → name="ご相談の内容[]"）
         return preg_replace_callback('/(<input\b[^>]*\btype="checkbox"[^>]*\bname=")([^"\[\]]+)(")/u', function ($m) {
             return $m[2] === 'プライバシーポリシーに同意' ? $m[0] : $m[1] . $m[2] . '[]' . $m[3];
         }, $html) ?? $html;
     });
 }, 1);
+
+/**
+ * フォームの札の合言葉。nk-form.php と共有するため、公開フォルダの wp-content/ にファイルで置く
+ * （中身は PHP なので、ブラウザから開いても何も表示されない）。なければ初回に作る。
+ */
+function nkys_form_secret(): string {
+    $file = WP_CONTENT_DIR . '/nk-form-secret.php';
+    if (is_file($file)) {
+        $v = include $file;
+        if (is_string($v) && strlen($v) >= 32) {
+            return $v;
+        }
+    }
+    $v = bin2hex(random_bytes(32));
+    if (@file_put_contents($file, "<?php\n// nk-form.php の送信チェック用（自動で作成。消すと作り直されます）\nreturn '" . $v . "';\n", LOCK_EX) === false) {
+        return '';
+    }
+    return $v;
+}
+
+function nkys_form_token(): string {
+    $secret = nkys_form_secret();
+    if ($secret === '') {
+        return '';
+    }
+    $ts = (string)time();
+    return $ts . '.' . hash_hmac('sha256', $ts, $secret);
+}
+
+// ===== 載せているメールアドレスを、ロボットに読まれにくくする（迷惑メール対策） =====
+// 表示とリンクはそのままに、HTML の中では文字を数値の形（&#121; など）に置き換えます。
+// <script> と <style> の中は変えません（壊れるため）。
+add_action('template_redirect', function () {
+    if (is_admin() || is_feed() || (defined('REST_REQUEST') && REST_REQUEST)) {
+        return;
+    }
+    ob_start(function ($html) {
+        if (!is_string($html) || stripos($html, '@nekoyashiki.life') === false) {
+            return $html;
+        }
+        $parts = preg_split('~(<script\b.*?</script>|<style\b.*?</style>)~is', $html, -1, PREG_SPLIT_DELIM_CAPTURE);
+        if (!is_array($parts)) {
+            return $html;
+        }
+        foreach ($parts as $i => $part) {
+            if ($i % 2 === 1) {
+                continue;   // script / style
+            }
+            $parts[$i] = preg_replace_callback('/(mailto:)?[A-Za-z0-9._%+-]+@nekoyashiki\.life/', function ($m) {
+                return antispambot($m[0], 0);
+            }, $part) ?? $part;
+        }
+        return implode('', $parts);
+    });
+}, 0);
 
 // ===== コメントとピンバックを止める（このサイトはコメント機能を使っていないため。迷惑コメント対策） =====
 add_filter('comments_open', '__return_false', 20);
