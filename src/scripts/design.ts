@@ -294,3 +294,25 @@ document.querySelectorAll<HTMLElement>('[data-fixed-window]').forEach((img) => {
   if (!('IntersectionObserver' in window)) return;
   new IntersectionObserver(([en]) => img.classList.toggle('is-away', !en.isIntersecting), { rootMargin: '50% 0px 50% 0px' }).observe(win);
 });
+
+/* ───── スマホ：下へスクロール中はロゴとメニューを隠す（上へ戻すと出す） ───── */
+{
+  let lastY = window.scrollY;
+  let ticking = false;
+  const sp = window.matchMedia('(max-width: 767px)');
+  const update = () => {
+    ticking = false;
+    const y = window.scrollY;
+    const d = y - lastY;
+    if (Math.abs(d) < 6) return;
+    const down = sp.matches && d > 0 && y > window.innerHeight * 0.5 && !header?.classList.contains('is-open');
+    document.body.classList.toggle('is-scroll-down', down);
+    lastY = y;
+  };
+  window.addEventListener('scroll', () => {
+    if (!ticking) {
+      ticking = true;
+      requestAnimationFrame(update);
+    }
+  }, { passive: true });
+}
