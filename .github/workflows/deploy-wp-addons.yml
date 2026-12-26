@@ -1,0 +1,87 @@
+name: WordPress の基本設定とフォーム送信を公開
+
+# WordPress（公開中の nekoyashiki.life）に、次のファイルだけを追加・更新します。
+#   - wp-content/mu-plugins/nekoyashiki-site.php … タイトル・説明文・OGP・アイコン、コメント停止、不要ページの転送、
+#                                                  サイトマップ、フォームの送信先、アクセス解析（測定IDを入れたとき）
+#   - nk-form.php                               … お問い合わせ・車両広告フォームの送信処理（メール送信＋自動返信）
+#   - favicon.svg / favicon-32.png / apple-touch-icon.png / icon-512.png / og.png … アイコンと共有用の画像
+# WordPress 本体・テーマ・固定ページのファイルは送らず、削除もしません。
+# 公開後にトップページが正常に表示されなければ、追加したプラグインを自動で取り外します。
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - wp/**
+      - .github/workflows/deploy-wp-addons.yml
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy-wp-addons:
+    runs-on: ubuntu-latest
+    env:
+      SITE: https://nekoyashiki.life
+      REMOTE: nekoyashiki.life/public_html
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: PHP の文法を確認
+        run: |
+          php -l wp/mu-plugins/nekoyashiki-site.php
+          php -l wp/root/nk-form.php
+
+      - name: 送るファイルをまとめる
+        run: |
+          mkdir -p upload/wp-content/mu-plugins
+          cp wp/mu-plugins/nekoyashiki-site.php upload/wp-content/mu-plugins/
+          cp wp/root/nk-form.php upload/
+          for f in favicon.svg favicon-32.png apple-touch-icon.png icon-512.png og.png; do cp "public/$f" upload/; done
+          find upload -type f | sort
+
+      - name: 公開前のトップページを確認
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$SITE/")
+          echo "トップページ: HTTP $code"
+          [ "$code" = "200" ] || { echo "::error::公開前からトップページが表示されていないため中止しました。"; exit 1; }
+
+      - name: エックスサーバーに送る（削除はしない）
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          sudo apt-get install -y -qq lftp >/dev/null
+          lftp -u "$FTP_USERNAME","$FTP_PASSWORD" "$FTP_SERVER" -e "
+            set ftp:ssl-force true; set ftp:ssl-protect-data true; set net:max-retries 3;
+            mirror -R --verbose --no-perms upload/ $REMOTE/;
+            bye"
+
+      - name: 公開後の表示を確認（問題があればプラグインを取り外す）
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          sleep 5
+          ok=1
+          for p in "" business/ personal/ services/ contact/ truck-ad/; do
+            code=$(curl -s -o /tmp/page.html -w '%{http_code}' "$SITE/$p?nkcheck=$GITHUB_RUN_ID")
+            echo "$code $SITE/$p"
+            if [ "$code" != "200" ] || ! grep -q 'site-header' /tmp/page.html; then ok=0; fi
+          done
+          if [ "$ok" != "1" ]; then
+            echo "::error::公開後に表示できないページがあったため、追加したプラグインを取り外しました。"
+            lftp -u "$FTP_USERNAME","$FTP_PASSWORD" "$FTP_SERVER" -e "
+              set ftp:ssl-force true; set ftp:ssl-protect-data true;
+              rm -f $REMOTE/wp-content/mu-plugins/nekoyashiki-site.php; bye"
+            sleep 3
+            curl -s -o /dev/null -w "取り外し後のトップページ: HTTP %{http_code}\n" "$SITE/"
+            exit 1
+          fi
+          curl -s "$SITE/" | grep -q 'nekoyashiki サイトの基本設定' && echo "トップページで基本設定を確認しました" || echo "::warning::基本設定の出力が見つかりません（ページのキャッシュの可能性があります）"
+          curl -s "$SITE/contact/" | grep -q 'data-endpoint="/nk-form.php"' && echo "フォームの送信先を確認しました" || echo "::warning::フォームの送信先が見つかりません（キャッシュの可能性があります）"
+          for p in favicon.svg og.png; do curl -s -o /dev/null -w "%{http_code} $SITE/$p\n" "$SITE/$p"; done
+          curl -s -o /dev/null -w "%{http_code} %{redirect_url} ← /privacy-policy/\n" "$SITE/privacy-policy/"
