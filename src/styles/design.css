@@ -179,6 +179,7 @@ html.dz-html { font-size: 62.5%; -webkit-text-size-adjust: 100%; }
 .dz-works__pagination + .dz-text { font-size: clamp(1.2rem, 0.1vw + 1.2rem, 1.3rem); line-height: 2.1; padding: 1em 0; }
 .dz-works__button { margin-top: 35px; }
 .dz-works__button--sp { display: none; }
+.dz-works__more { display: none; }
 .dz-works__list { flex: 1; min-width: 0; max-width: 600px; display: flex; flex-direction: column; gap: clamp(50px, 5vw, 75px); }
 .dz-works__meta { margin-top: 15px; display: flex; justify-content: space-between; align-items: baseline; gap: 1em; font-size: 1.3rem; line-height: 1.75; }
 
@@ -193,6 +194,8 @@ html.dz-html { font-size: 62.5%; -webkit-text-size-adjust: 100%; }
 .dz-gallery { margin-top: clamp(120px, 10vw, 180px); position: relative; overflow: hidden; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
 .dz-gallery.is-down { cursor: grabbing; }
 @media (hover: hover) and (pointer: fine) { .dz-gallery { cursor: none; } }
+/* 切り抜き（mask）は画面幅の外枠にかける。何千pxもある動く帯に直接かけると iPhone で写真が描かれないことがある */
+.dz-gallery__mask { position: relative; }
 .dz-gallery__track { display: flex; width: max-content; padding-bottom: 40px; will-change: transform; }
 .dz-gallery__slide { width: var(--w); margin-top: var(--y); margin-right: clamp(20px, 3vw, 46px); flex: none; }
 .dz-gallery__inner { position: relative; overflow: hidden; }
@@ -301,6 +304,9 @@ html.dz-html { font-size: 62.5%; -webkit-text-size-adjust: 100%; }
   .dz-works__button { display: none; }
   .dz-works__button--sp { display: block; margin-top: 50px; }
   .dz-works__list { margin-top: 50px; max-width: none; display: grid; grid-template-columns: repeat(2, 1fr); gap: 50px 30px; }
+  /* 2列で数が奇数の時、空いたマスに「できること・料金」を置く（下のボタンは隠す） */
+  .dz-works__more { display: flex; align-items: center; justify-content: center; }
+  .dz-works__container:has(.dz-works__more) + .dz-works__button--sp { display: none; }
   .dz-cta__image { display: none; }
 }
 @media (max-width: 767px) {
@@ -309,8 +315,13 @@ html.dz-html { font-size: 62.5%; -webkit-text-size-adjust: 100%; }
   .dz-drawer { left: 0; right: auto; border-radius: 0 0 20px 0; width: min(80vw, 300px); padding-top: 140px; }
   .dz-header.is-open .dz-drawer { clip-path: inset(0 -60px -60px -60px round 0 0 20px 0); }
   .dz-brand { top: 20px; bottom: auto; right: 20px; }
+  /* 下へスクロール中はロゴとメニューを隠し、上へ戻すと出す（本文に重ならないように） */
+  .dz-brand, .dz-header__button { transition: opacity 0.4s, visibility 0.4s, transform 0.4s var(--dz-ease-out); }
+  .is-scroll-down .dz-brand, .is-scroll-down .dz-header:not(.is-open) .dz-header__button { opacity: 0; visibility: hidden; transform: translateY(-30px); }
   .dz-brand__sub { margin-top: 0.8em; }
   .dz-works__list { grid-template-columns: 1fr; }
+  .dz-works__more { display: none; }
+  .dz-works__container:has(.dz-works__more) + .dz-works__button--sp { display: block; }
   .dz-works__meta { flex-direction: column; gap: 0.4em; }
   .dz-eyecatch__mask { height: min(140vw, 680px); max-height: 97.5lvh; }
   .dz-eyecatch__image { top: 1.25lvh; height: 97.5lvh; }

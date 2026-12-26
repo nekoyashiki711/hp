@@ -217,6 +217,11 @@ const menu = [
                 </a>
               </li>
             ))}
+            {works.length % 2 === 1 && (
+              <li class="dz-works__more anim -button" aria-hidden="true">
+                <div class="dz-button"><a href={PATHS.services} tabindex="-1"><span class="text">できること・料金</span><img class="illust" src="/assets/cats/cat-sit.svg" alt="" width="64" height="64" /></a></div>
+              </li>
+            )}
           </ul>
         </div>
         <div class="anim -button dz-works__button--sp">
@@ -226,14 +231,16 @@ const menu = [
 
       <!-- ギャラリー（自動で流れる・ドラッグで動かせる） -->
       <section class="dz-gallery anim -mask2" aria-label="保護猫の写真ギャラリー" data-gallery>
-        <div class="dz-gallery__track mask2" data-gallery-track>
+        <div class="dz-gallery__mask mask2">
+        <div class="dz-gallery__track" data-gallery-track>
           {gallery.map((g) => (
             <div class="dz-gallery__slide" style={`--w:${g.w}px;--y:${g.y}px`}>
               <div class="dz-gallery__inner" style={`padding-top:${(g.r * 100).toFixed(2)}%`}>
-                <img src={`/assets/design/${g.img}.jpg`} alt="" loading="lazy" draggable="false" />
+                <img src={`/assets/design/${g.img}.jpg`} alt="" decoding="async" draggable="false" />
               </div>
             </div>
           ))}
+        </div>
         </div>
       </section>
       <div class="dz-follow" data-follow aria-hidden="true">
